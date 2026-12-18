@@ -62,6 +62,7 @@ BASIS = {
     # NICHT_OEFFENTLICH: wird nie geprüft und nie exportiert
     "tasks/notiz.md": "Intern: Musterweg 1 und Anna Beispiel.\n",
     ".claude/launch.json": "{}\n",
+    "docs/bms_ablauf/README.md": "Intern: Nordfeld.\n",
 }
 OEFFENTLICH = {"README.md", "VERSION", "docs/ANLEITUNG.md", "tool.sh", "start.bat", ".claude/skills/x/SKILL.md"}
 
@@ -302,18 +303,20 @@ def test_naechste_schritte_nennen_die_befehle_aus_der_doku(ve, umg, capsys):
 
 
 def test_ausgenommene_pfade_werden_nicht_geprueft_und_nicht_exportiert(ve, umg):
-    """`tasks/notiz.md` nennt Straße und Dritte, `.claude/launch.json` ein Geheimnis: beides bleibt draußen,
-    ohne Fund."""
+    """`tasks/notiz.md` nennt Straße und Dritte, `docs/bms_ablauf/README.md` einen Ort, `.claude/launch.json`
+    ein Geheimnis: alles bleibt draußen, ohne Fund. Die übrigen Dateien unter `docs/` kommen mit."""
     _commit(umg.quelle, {".claude/launch.json": '{"x": "' + _geheimnis("anthropic") + '"}\n'})
 
     assert _lauf(ve, umg) == 0
     assert not (umg.ziel / "tasks").exists()
     assert not (umg.ziel / ".claude" / "launch.json").exists()
+    assert not (umg.ziel / "docs" / "bms_ablauf").exists()
+    assert (umg.ziel / "docs" / "ANLEITUNG.md").is_file()
     assert (umg.ziel / ".claude" / "skills" / "x" / "SKILL.md").is_file()
 
 
 def test_nicht_oeffentlich_ist_die_kurze_ausschlussliste(ve):
-    assert ve.NICHT_OEFFENTLICH == ("tasks/", ".claude/launch.json")
+    assert ve.NICHT_OEFFENTLICH == ("tasks/", ".claude/launch.json", "docs/bms_ablauf/")
 
 
 def test_im_quell_repo_geloeschte_datei_verschwindet_im_ziel(ve, umg, capsys):

@@ -1,6 +1,6 @@
 ---
 name: anschreiben-erstellen
-description: Erzeugt für eine Stelle aus dem Bewerbungs-Management-System ein wahrheitstreues, firmenspezifisches Anschreiben (DE, EN, FR, IT, ES oder PT) mit Direktansprache — konkrete Ansprechperson statt "Sehr geehrte Damen und Herren", Scope-Zahlen statt Titel (Empirie-Regel), Top-3-Mehrwerte für genau diese Firma aus CV × Company-Fit. Speichert als .docx unter outputs/anschreiben/ und registriert es an der Bewerbung (Job-Detail → Bewerbung → Anschreiben). Nutze diesen Skill bei "Anschreiben für Job <id>", "Anschreiben erstellen", "Cover Letter für Job <id>", "Direktansprache für Job <id>", "schreib das Anschreiben".
+description: Erzeugt für eine Stelle aus dem Bewerbungs-Management-System ein wahrheitstreues, firmenspezifisches Anschreiben (DE, EN, FR, IT, ES oder PT) mit Direktansprache — konkrete Ansprechperson statt "Sehr geehrte Damen und Herren", aufgebaut nach der You-Me-We-Formel (Firma, eigener Beitrag, gemeinsamer Ausblick), Scope-Zahlen statt Titel (Empirie-Regel), Top-3-Mehrwerte für genau diese Firma aus CV × Company-Fit. Speichert als .docx unter outputs/anschreiben/ und registriert es an der Bewerbung (Job-Detail → Bewerbung → Anschreiben). Nutze diesen Skill bei "Anschreiben für Job <id>", "Anschreiben erstellen", "Cover Letter für Job <id>", "Direktansprache für Job <id>", "schreib das Anschreiben".
 ---
 
 # Anschreiben erstellen (Direktansprache)
@@ -8,7 +8,8 @@ description: Erzeugt für eine Stelle aus dem Bewerbungs-Management-System ein w
 Adressiert die typischen Absage-Muster (die belegten des Nutzers stehen, falls vorhanden, in `config/profil.md`
 → Empirie): es scheitert im **Papier-Screening**, bei **kalten Bewerbungen**, besonders beim **Sprung auf eine
 höhere Ebene**. Darum: konkrete
-Ansprechperson, firmenspezifischer Hook, **Scope statt Titel** — und ausschließlich echte Belege.
+Ansprechperson, Aufbau nach **You-Me-We** (erst die Firma, dann der Beitrag, dann das Gemeinsame),
+**Scope statt Titel** — und ausschließlich echte Belege.
 
 ## Ablauf
 
@@ -55,14 +56,29 @@ aus; bei einem fehlte der Kopf komplett, und die Betreffzeile wurde stattdessen 
 Absendername in 16 pt fett gesetzt.
 
 Sprache = Sprache der Ausschreibung (Deutsch, Englisch, Französisch, Italienisch, Spanisch oder Portugiesisch; bei
-gemischten Anzeigen die dominante Sprache des Fließtexts, nie die Sprache der Oberfläche). Aufbau:
+gemischten Anzeigen die dominante Sprache des Fließtexts, nie die Sprache der Oberfläche).
+
+**Aufbau nach der You-Me-We-Formel:** erst die Firma (You), dann der Beitrag des Nutzers (Me), zuletzt
+das Gemeinsame (We). Die drei Teile sind deine Gliederung, im Brief stehen **keine Zwischenüberschriften**
+und nicht die Wörter „You/Me/We". Reihenfolge (die Anrede nach Schritt 3 steht zwischen Betreff und You-Teil):
 1. **Betreff** mit exakter Rollenbezeichnung.
-2. **Hook** (2–3 Sätze): firmenspezifischer Bezug aus Company-Fit/News — warum diese Firma, warum jetzt.
-   Kein generisches „mit großem Interesse habe ich gelesen".
-3. **Scope-Absatz**: Zahlen zuerst (Umsatzverantwortung, Backlog, Teamgröße, Zielerreichung) — adressiert
-   einen Titel-Gap zur Zielebene im Screening.
-4. **Top-3-Mehrwerte für DIESE Firma** als Bullets — aus dem Schnitt CV-Stärken × Firmen-Lücke (Company-Fit).
-5. **Kultur-/Motiv-Satz** (ehrlich, kurz) + **CTA** (Gespräch anbieten).
+2. **You — die Firma** (2–3 Sätze, etwa 50 Wörter): firmenspezifischer Hook aus Company-Fit/News — was die
+   Firma gerade vorhat oder wo es drückt, wo die Rolle ansetzt, warum jetzt. Der erste Satz handelt von der
+   Firma, nicht vom Nutzer. Kein generisches „mit großem Interesse habe ich gelesen", kein „hiermit bewerbe
+   ich mich".
+3. **Me — der Beitrag des Nutzers** (etwa 150–200 Wörter):
+   - **Scope-Absatz**: Zahlen zuerst (Umsatzverantwortung, Backlog, Teamgröße, Zielerreichung) — adressiert
+     einen Titel-Gap zur Zielebene im Screening.
+   - **Top-3-Mehrwerte für DIESE Firma** als Bullets — aus dem Schnitt CV-Stärken × Firmen-Lücke
+     (Company-Fit). Jeder Mehrwert knüpft an einen Bedarf aus dem You-Teil oder der Anzeige an.
+4. **We — das Gemeinsame** (2–3 Sätze, etwa 50–70 Wörter): was der Nutzer in dieser Rolle zusammen mit
+   der Firma voranbringen will, abgeleitet aus den Aufgaben der Anzeige und der Lücke im Company-Fit. Im
+   Indikativ, ohne Konjunktiv-Ketten („würde gerne … könnte"). Der ehrliche Motiv-Satz (warum diese Firma
+   für den Nutzer passt) gehört hierher. Schluss: **CTA** mit konkretem Gesprächsangebot.
+   **Grenzen des We-Teils:** kein erfundener 100-Tage-Plan, keine Annahmen über interne Zahlen, Teams oder
+   Probleme, die nicht in Anzeige, Company-Fit oder öffentlichen Quellen stehen, keine versprochenen
+   Ergebnisse in Zahlen („Umsatz +20 %"). Fehlt der Company-Fit, bleibt der We-Teil bei den Aufgaben der
+   Anzeige.
 
 **Anrede und Schlussformel landesüblich, keine wörtliche Übertragung deutscher Muster.** Auf Deutsch und auf
 Englisch gelten die bisherigen Regeln (Schritt 3). In den anderen Sprachen:

@@ -33,7 +33,7 @@
     "vp_lang": "VP (Vice President)",
     "hilfe_titel_text": "Die Jobsuche verwendet jeden Eintrag als ganzen Suchbegriff in den Portalen. Tragen Sie je Eintrag genau eine Rolle ein, so wie sie in Anzeigen steht. Platzhalter wie „Market*“ (Trunkierung) wertet das BMS nicht aus.",
     "hilfe_titel_beispiel": "„Leitung Vertrieb“ und „Head of Sales“ als zwei Einträge, nicht „Leitung Vertrieb/Sales“.",
-    "hilfe_titel_wirkung": "Wenige treffende Titel bringen mehr als eine lange Liste, weil jeder Lauf nur begrenzt viele Suchen macht. Die Arbeitsagentur findet fast nur deutsche Titel.",
+    "hilfe_titel_wirkung": "Wenige treffende Titel bringen mehr als eine lange Liste, weil jeder Lauf nur begrenzt viele Suchen macht.",
     "hilfe_senioritaet_text": "Die Ebene der Stellen, die Sie suchen. Von oben nach unten: C-Level (Geschäftsführung, Vorstand), VP (Vice President, leitet einen großen Unternehmensbereich), Senior Director, Director, Head (Bereichs- oder Abteilungsleitung), Senior Manager, Manager, Teamlead. Darunter folgen Stufen ohne Führung, etwa Experte oder Berufseinsteiger.",
     "hilfe_senioritaet_wirkung": "Die KI ordnet Treffer damit dem passenden Plan zu. In den Portalen sucht sie nach den Titeln, nicht nach der Ebene.",
     "hilfe_branche_text": "Branchen, in denen Sie gern arbeiten würden.",
@@ -56,7 +56,10 @@
     "min_groesse_nach": "Mitarbeiter",
     "in_jobliste": "In der Jobliste: {{label}}",
     "umbenennung_one": "{{count}} Stellen von „{{von}}“ auf „{{nach}}“ umgestellt.",
-    "umbenennung_other": "{{count}} Stellen von „{{von}}“ auf „{{nach}}“ umgestellt."
+    "umbenennung_other": "{{count}} Stellen von „{{von}}“ auf „{{nach}}“ umgestellt.",
+    "min_umsatz_vor": "Mindest-Jahresumsatz",
+    "min_umsatz_nach": "Mio. €",
+    "min_umsatz_hinweis": "0 = aus. Ist beides gesetzt, reicht eine der beiden Grenzen."
   },
   "ki": {
     "titel": "KI",
@@ -86,7 +89,8 @@
     "weiteres": "Weiteres Portal",
     "pruefen": "Prüfen",
     "pruefe": "Prüfe…",
-    "pruefung_fehlgeschlagen": "Prüfung fehlgeschlagen"
+    "pruefung_fehlgeschlagen": "Prüfung fehlgeschlagen",
+    "stillgelegt": "Stillgelegt: Die Nutzungsbedingungen der Bundesagentur für Arbeit verbieten automatisierte Abrufe."
   },
   "unterlagen": {
     "titel": "Bewerbungspaket — Standardumfang",

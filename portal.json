@@ -1,0 +1,11 @@
+{
+  "portal": 1,
+  "id": "bewerbung-mgmt-system",
+  "name": "Bewerbungs-Management",
+  "beschreibung": "Bewerbungen, Stellen und Unterlagen an einem Ort, mit KI-Läufen für Recherche und Anschreiben.",
+  "art": "web",
+  "systeme": ["macos"],
+  "ports": { "backend": 8000, "weitere": [] },
+  "oeffnen": "http://localhost:8000",
+  "health": "http://127.0.0.1:8000/api/health"
+}

@@ -278,6 +278,11 @@ ist dieser Umweg unnötig.</p></section><section class="card"><h2>2.5 Starten</h
 leere Datenbank und eine Startfassung von <code>config/suchprofile.yaml</code> selbst an.</p>
 <p>Für den Zugriff aus dem eigenen WLAN (etwa vom Tablet) gibt es <code>start_lan.command</code>.
 <strong>Beenden:</strong> <code>Ctrl+C</code> im Server-Fenster, sonst <code>stop.command</code>.</p>
+<p><strong>Aus dem App-Portal (nur Entwicklung, macOS):</strong> <code>start.sh</code> startet den Server im Hintergrund auf dem
+Port aus der <code>.env</code> (<code>PORT=8000</code> aus <code>.env.example</code> übernehmen), <code>stop.sh</code> beendet ihn. Laufen oder
+warten KI-Läufe, endet <code>stop.sh</code> ohne <code>--force</code> mit Exit 1, wie <code>stop.command</code>. Beide Skripte und
+<code>portal.json</code> sind für das Daube.Tech App-Portal gedacht und kommen nicht ins Kundenpaket. Nicht mit
+<code>start.command</code> mischen: einen von dort gestarteten Server beendet nur <code>stop.command</code>.</p>
 <hr>
 <h1>Teil 3 — Erste Einrichtung (beide Plattformen)</h1>
 <p>Die Anwendung läuft jetzt, weiß aber nichts über die Person, die sich bewirbt. Dieser Teil ist
@@ -628,4 +633,4 @@ Secrets-Verzeichnis werden nicht mehr gelesen und dürfen gelöscht werden.</p>
 </tbody>
 </table></div></section>
 </div></body></html>
-<!-- docs_render quelle=INSTALLATION.md sha256=ef4277ed6c2f1d8f56f8bbedcdd1e3180fea702ec34f3cb9d00377a42ffcad4f -->
+<!-- docs_render quelle=INSTALLATION.md sha256=32cad91cd7c3c68386234dac8ef28a317566d595d0f23807d771a7930c6db847 -->

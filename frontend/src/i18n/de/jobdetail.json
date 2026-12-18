@@ -61,7 +61,8 @@
     "karriere_url_fehler": "Karriereseite: URL muss mit http(s):// beginnen.",
     "url_geaendert": "URL geändert — Verifikations-Badge wird zurückgesetzt.",
     "fehler_teilweise": "Job-Felder gespeichert — Situation nicht gespeichert: {{fehler}}",
-    "stelle_loeschen": "🗑 Stelle löschen"
+    "stelle_loeschen": "🗑 Stelle löschen",
+    "umsatz": "Umsatz"
   },
   "notizen": {
     "titel": "Notizen & Verlauf ({{anzahl}})",

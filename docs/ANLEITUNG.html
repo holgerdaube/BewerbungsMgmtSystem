@@ -300,7 +300,8 @@ bei Drosselung mit Wiederholung; antwortet ein Portal gar nicht, bleibt die Stel
 Stellen-Liste); <strong>den Bewerbungsstatus ändert er nie</strong>. <strong>E-Mail-Check</strong> liest nur das Postfach
 (Antworten, Absagen, Termine) und ordnet Mails den Bewerbungen zu, ohne eine neue Jobsuche
 anzustoßen — derselbe Skill wie „prüf mein Postfach" oben, nur als Button.</p>
-<p>Darunter die neuen Treffer aus der Jobsuche (Status „Neu"). Pro Karte:</p>
+<p>Darunter die neuen Treffer aus der Jobsuche (Status „Neu"), sortiert nach Zielstellen-Fit, die
+besten oben (was die Noten 1–5 bedeuten, steht in Abschnitt 4). Pro Karte:</p>
 <ul>
 <li><strong>Öffnen ↗</strong> — Original-Stellenanzeige ansehen (ändert nichts).</li>
 <li><strong>✓ Annehmen</strong> — Status → <strong>„Prüfen"</strong>. Wandert in die aktive Pipeline. Nächster Schritt: Deep-Dive.</li>
@@ -691,7 +692,18 @@ von Hand zu editieren:</p>
 <li><strong>Suchbereich &amp; Firmengröße</strong> — drei Schalter <strong>Remote · Deutschlandweit · Stadt + Umkreis</strong>
   (mit Stadt-Feld und km-Zahl) sowie die <strong>Mindest-Mitarbeiterzahl</strong> einer Firma. Der Umkreis
   erscheint als eigener Filter-Reiter „&lt;Stadt&gt; +&lt;km&gt;km" in der Jobliste; änderst du Stadt oder
-  Radius, stellt das BMS vorhandene Stellen automatisch auf die neue Bezeichnung um.</li>
+  Radius, stellt das BMS vorhandene Stellen automatisch auf die neue Bezeichnung um.
+  Dazu kommt der <strong>Mindest-Jahresumsatz</strong> in Mio. € (<code>0</code> = aus). <strong>Eine Grenze reicht:</strong> Eine Firma bleibt
+  in der Suche, wenn eine belegte Zahl ihre Grenze erfüllt, also die Mitarbeiterzahl oder der Umsatz. Aussortiert
+  wird sie nur, wenn jede gesetzte Grenze mit einer belegten Zahl verfehlt wird. Fehlt eine Zahl, bleibt die Firma
+  mit dem Vermerk „Firmengröße unklar“ drin. Der Umsatz wird einmal je Firma bei der Firmenprüfung (und im
+  Zielfirmen-Sweep) recherchiert und mit Geschäftsjahr und Quelle an der Firma gespeichert, am liebsten aus
+  Geschäftsberichten und Angaben der Firma selbst, sonst aus Wikipedia oder der Wirtschaftspresse. Die
+  tägliche Jobsuche recherchiert nicht, sie nutzt den gespeicherten Wert oder eine Angabe aus der Anzeige.
+  Zahlen in Fremdwährung rechnet das BMS mit den Referenzkursen der EZB in Euro um, Quartalszahlen
+  summiert es auf vier Quartale. Bundesanzeiger, Unternehmensregister und North Data ruft das BMS nicht
+  automatisiert ab. Die Firmen-Liste und die Eckdaten zeigen den Umsatz mit Jahr. Bereits vorhandene Firmen haben
+  noch keinen Umsatz, er kommt mit der nächsten Firmenprüfung.</li>
 <li><strong>E-Mail-Konto</strong>: Provider-Wahl <strong>IMAP (empfohlener Standard, auch für Gmail) oder
   Gmail-API</strong> (Power-Variante, eigenes Google-Cloud-Projekt). Welcher Weg wofür passt und die
   Einrichtung Schritt für Schritt stehen in <code>docs/SETUP-EMAIL.md</code>.
@@ -788,7 +800,7 @@ zum Drucken. Webadressen im Text öffnen immer in einem neuen Tab.</p>
 <p>„Über dieses Programm“ (Herausgeber, Lizenz, Haftung, Hinweis zur KI), der Wortlaut der Open-Source-Lizenz (Apache
 License 2.0), Hinweise zum Datenschutz (welche Daten das BMS wohin schickt) und die Lizenzen der
 Open-Source-Bestandteile, die das BMS mitinstalliert.</p>
-<hr></section><section class="card"><h2>4. Die Status-Werte</h2><div class="tablewrap"><table>
+<hr></section><section class="card"><h2>4. Status-Werte und Bewertung</h2><div class="tablewrap"><table>
 <thead>
 <tr>
 <th>Status</th>
@@ -849,17 +861,120 @@ Open-Source-Bestandteile, die das BMS mitinstalliert.</p>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Zielstellen-Fit 1–5:</strong> 5 = Situation <strong>und</strong> Funktion <strong>und</strong> Region passen; 1 = Randtreffer.
-Situation ist der wichtigste Filter (BUILD/CARVE-OUT/POST-MERGER/PE/SCALE-UP = Plan-A-Kern).
-Zu jeder Bewertung gehört eine <strong>Begründung mit Beleg</strong> (Zitat aus der Anzeige) — steht die nicht
-da, taugt die Zahl nichts. Das Bewertungsraster selbst liegt in <code>config/scoring_rubrik.md</code>.</p>
-<p><strong>Die drei Bewertungen nicht verwechseln</strong> — sie messen verschiedene Dinge:</p>
+<h3>Die Bewertung einer Stelle: Zielstellen-Fit 1–5</h3>
+<p>Jede neue Stelle bekommt beim Finden eine Note von 1 bis 5. Sie beantwortet eine einzige Frage:
+<strong>Passt diese Stelle zu dem, was du suchst?</strong> Verglichen wird die Stelle mit deinem Zielprofil, nicht
+dein Lebenslauf mit der Anzeige. Die Note vergibt der Suchlauf, der die Stelle gefunden hat (Jobsuche,
+Mail-Jobsuche, Zielfirmen-Sweep, Headhunter-Suche); legst du eine Stelle unter „Neue Stelle“ selbst an,
+wählst du die Note dort. Danach ändert sie sich nicht mehr von selbst, auch nicht durch CV-Match oder
+ATS-Scan.</p>
+<p><strong>Drei Dimensionen.</strong> Die Note setzt sich aus drei Fragen zusammen:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Frage</th>
+<th>Woher der Maßstab kommt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Situation</strong></td>
+<td>In welcher Lage ist die Organisation? Aufbau, Herauslösung aus einem Konzern, Integration nach einer Übernahme, PE-finanziert, starkes Wachstum, Umbau oder eingeschwungener Betrieb?</td>
+<td>Die wichtigste Dimension. Aufbau-Situationen (BUILD, CARVE-OUT, POST-MERGER, PE, SCALE-UP) zählen am meisten, eingeschwungener Betrieb (RUN) am wenigsten. Bei Umbau (RESTRUCT) entscheidet, ob neu aufgebaut oder abgebaut wird.</td>
+</tr>
+<tr>
+<td><strong>Funktion</strong></td>
+<td>Passt die Rolle zu deinem Plan A, B oder C? Es zählt die Verantwortung der Rolle, nicht ihr Titel.</td>
+<td>Deine Pläne unter <strong>⚙️ Einstellungen</strong> (Titel, Ebenen, Branchen). Plan B in einer Aufbau-Situation schlägt Plan A im eingeschwungenen Betrieb.</td>
+</tr>
+<tr>
+<td><strong>Region</strong></td>
+<td>Ist der Arbeitsort ohne Umzug machbar?</td>
+<td>Deine Such-Tabs in den Einstellungen (Umkreis, Remote, Deutschlandweit). Hybrid außerhalb des Umkreises ist kein Umzug, kostet aber einen Abstrich.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Die fünf Stufen.</strong> Die Note steht als farbiges Kästchen in Review, Stellen-Liste, Pipeline,
+Follow-ups, Suche und Job-Detail.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Note</th>
+<th>Farbe</th>
+<th>Bedeutung</th>
+<th>Was du damit machst</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>5</strong></td>
+<td>Grün</td>
+<td>Situation, Funktion und Region passen vollständig.</td>
+<td>Zuerst ansehen.</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>Hellgrün</td>
+<td>Zwei Dimensionen passen stark, die dritte ist akzeptabel.</td>
+<td>Ansehen. Zählt im Dashboard zu den „Top-Zielstellen (≥4)“.</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>Gelb</td>
+<td>Passt grundsätzlich, aber mit einem klaren Abstrich bei Ebene, Region oder Umfang.</td>
+<td>Begründung lesen und entscheiden, ob der Abstrich für dich zählt.</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>Orange</td>
+<td>Randtreffer, nur eine Dimension passt.</td>
+<td>Meist verwerfen. Unterlagen nur nach Rückfrage (siehe unten).</td>
+</tr>
+<tr>
+<td><strong>1</strong></td>
+<td>Rot</td>
+<td>Kaum Passung. Die Begründung sagt, warum.</td>
+<td>Meist verwerfen. Unterlagen nur nach Rückfrage.</td>
+</tr>
+<tr>
+<td><strong>–</strong></td>
+<td>Grau</td>
+<td>Nicht bewertet, etwa bei einer Stelle, die du unter „Neue Stelle“ ohne Note angelegt hast.</td>
+<td>Selbst einschätzen.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Begründung mit Beleg.</strong> Im Job-Detail steht unter „Bewertung“, warum die Stelle ihre Note hat, mit
+einem Beleg aus der Anzeige (Zitat oder konkrete Angabe). Steht dort kein Beleg, taugt die Zahl nichts.
+Lies bei einer 3 oder darunter die Begründung, bevor du verwirfst: Manchmal liegt der Abstrich an
+einer Angabe, die für dich gar nicht zählt.</p>
+<p><strong>Das Prüfsiegel daneben bewertet nicht.</strong> „✓ geprüft“ oder „~ Quelle vertraut“ neben einer Stelle
+stammt aus der Vier-Augen-Prüfung. Sie bestätigt, dass es die Anzeige wirklich gibt und der Link
+stimmt. Über die Passung sagt das Siegel nichts.</p>
+<p><strong>Was die Note nicht tut:</strong></p>
+<ul>
+<li><strong>Sie sortiert nicht aus.</strong> Auch Stellen mit 1 oder 2 kommen in die Review, damit du selbst
+  entscheidest. Aussortiert wird vorher nur über die harten Grenzen (Umzug, ausgeschlossene Titel und
+  Bedingungen, Mindestgröße der Firma, Alter der Anzeige), und nur mit Beleg aus der Anzeige.</li>
+<li><strong>Sie entscheidet nicht für dich.</strong> Die Review zeigt die besten Noten oben. Ob eine Stelle in die
+  Pipeline kommt, entscheidest du mit „Annehmen“ oder „Verwerfen“.</li>
+<li><strong>Sie hält dich nicht auf.</strong> Startest du bei einer Stelle mit 1 oder 2 einen Unterlagen-Lauf (Firma
+  prüfen, CV-Match, CV erstellen, Anschreiben), fragt die App „Bist du dir wirklich sicher?“. Mit „Ja,
+  trotzdem starten“ läuft er.</li>
+</ul>
+<p>Den Maßstab stellst du über deine Pläne, Such-Tabs und Ausschlüsse in den Einstellungen ein. Das
+vollständige Bewertungsraster liegt in <code>config/scoring_rubrik.md</code>.</p>
+<h3>Drei Bewertungen, drei Fragen</h3>
+<p>Neben dem Zielstellen-Fit gibt es zwei weitere Zahlen. Sie entstehen erst, wenn du für eine Stelle
+Unterlagen vorbereitest, und messen etwas anderes:</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
 <th>Bewertung</th>
 <th>Skala</th>
-<th>Was verglichen wird</th>
+<th>Frage</th>
+<th>Wie sie entsteht</th>
 <th>Wo</th>
 </tr>
 </thead>
@@ -867,25 +982,29 @@ da, taugt die Zahl nichts. Das Bewertungsraster selbst liegt in <code>config/sco
 <tr>
 <td><strong>Zielstellen-Fit</strong></td>
 <td>1–5</td>
-<td>die <strong>Stelle</strong> gegen dein <strong>Zielprofil</strong> (Situation · Funktion · Region)</td>
-<td>Stellen-Liste, Dashboard, Job-Detail</td>
+<td>Passt die <strong>Stelle</strong> zu deinem <strong>Zielprofil</strong>?</td>
+<td>Situation, Funktion, Region, mit Beleg</td>
+<td>Überall, wo Stellen gelistet sind</td>
 </tr>
 <tr>
 <td><strong>Match-Score</strong></td>
 <td>0–100</td>
-<td>dein <strong>CV</strong> gegen die <strong>Anzeige</strong> (Keywords, Belege, Lücken)</td>
-<td>Job-Detail → Match-Dashboard nach „CV-Match"</td>
+<td>Wie gut passt dein <strong>CV</strong> zur <strong>Anzeige</strong>?</td>
+<td>Gewichtete Summe: fachliche Eignung 35 %, Führung und Umfang 25 %, Region und Arbeitsmodell 15 %, Vertrieb und Kundennähe 10 %, formale Kriterien 15 %. Weicht eine Stelle davon ab, zeigt das Match-Dashboard die verwendeten Gewichte.</td>
+<td>Job-Detail → Match-Dashboard nach „CV-Match“</td>
 </tr>
 <tr>
 <td><strong>ATS-Score</strong></td>
 <td>0–100</td>
-<td>dein <strong>CV</strong> gegen den <strong>Bewerbungsroboter</strong> (Lesbarkeit, Optimierungsgrad)</td>
-<td>Job-Detail → ATS-Scan nach „CV erstellen"</td>
+<td>Wie gut liest ein <strong>Bewerbungsroboter</strong> deinen fertigen CV?</td>
+<td>60 % Keywords (nur die, die du ehrlich abdecken kannst), 25 % Übereinstimmung mit dem Stellentitel, 15 % Format und Lesbarkeit</td>
+<td>Job-Detail → ATS-Scan nach „CV erstellen“</td>
 </tr>
 </tbody>
 </table></div>
-<p>Der Zielstellen-Fit entscheidet, <strong>ob</strong> du dich mit einer Stelle beschäftigst; die anderen beiden,
-<strong>wie gut deine Unterlagen dafür sind</strong>.</p>
+<p>Der Zielstellen-Fit entscheidet, <strong>ob</strong> du dich mit einer Stelle beschäftigst. Match- und ATS-Score
+sagen dir, <strong>wie gut deine Unterlagen dafür sind</strong>. Ein hoher Match-Score macht aus einer Stelle mit
+Fit 2 keine gute Stelle, und ein niedriger ATS-Score heißt nur, dass am CV noch etwas zu tun ist.</p>
 <hr></section><section class="card"><h2>5. Dein täglicher Ablauf</h2><ol>
 <li><strong>Morgens: Tageslauf starten.</strong> Der runde <strong>☀️-Button</strong> oben links in der App öffnet einen Dialog mit
    den Schritten (Stellen suchen → Mail-Jobsuche → Zielfirmen-Sweep → Headhunter-Suche → Beworben-Check →
@@ -1045,4 +1164,4 @@ starten.</p>
   das BMS die Fremdangebote der Seite für den Anzeigentext halten: Prüfe den Text im Job-Detail, bevor du Unterlagen erzeugst.</li>
 </ul></section>
 </div></body></html>
-<!-- docs_render quelle=ANLEITUNG.md sha256=b5d2de732ea2f332ee3b59efbb57f90a72d4b8e3fce439e2b9f5a9473a126e11 -->
+<!-- docs_render quelle=ANLEITUNG.md sha256=a6d155c7cedf27559a75fc8267b5eee1d0bbc3e3dd0a5374b563cdeb56821491 -->

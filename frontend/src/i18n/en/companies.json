@@ -14,6 +14,15 @@
     "rebuild_abbau": "Rebuild/cutbacks",
     "rolle_offen": "Role open?",
     "branche": "Industry",
-    "region": "Region"
+    "region": "Region",
+    "umsatz": "Revenue"
+  },
+  "umsatz": {
+    "wert": "€{{wert}}m",
+    "konzern": "Group",
+    "original": "Original figure: {{original}}",
+    "art_ttm": "Sum of the last four quarters",
+    "art_hochgerechnet": "Extrapolated from one quarter (×4)",
+    "quelle": "Source: {{quelle}}"
   }
 }

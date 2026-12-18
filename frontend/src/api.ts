@@ -247,6 +247,7 @@ export interface BeiratMitglied {
 
 export interface Einstellungen {
   min_mitarbeiter: number
+  min_umsatz_mio_eur: number
   suchbereich: {
     remote: { aktiv: boolean }
     deutschlandweit: { aktiv: boolean }
@@ -255,6 +256,8 @@ export interface Einstellungen {
   plaene: Plan[]
   modelle: Record<string, string>
   portale: Portal[]
+  // Schlüssel stillgelegter Portale: Zeile sichtbar, Häkchen und Prüfen gesperrt.
+  portale_stillgelegt: string[]
   // P2-41 — Standardumfang Bewerbungspaket: welche optionalen Bausteine vorbelegt sind.
   unterlagen: { anschreiben: boolean }
   // P2-51 — Umkreis-Bezeichnung fürs Frontend (V7, null ohne gepflegte Stadt) und die
@@ -491,4 +494,16 @@ export interface NetzwerkImportErgebnis {
   anzahl: NetzwerkImportAnzahl
   /** Dateiname der Sicherung vor dem Schreiben, null wenn nichts zu schreiben war. */
   sicherung: string | null
+}
+
+/** Umsatzfelder an der Firma (Spec Umsatz & Firmengröße, Abschnitt A). Alle optional. */
+export interface CompanyUmsatz {
+  umsatz_mio_eur?: number | null
+  umsatz_zeitraum?: string | null
+  umsatz_art?: 'jahr' | 'ttm' | 'hochgerechnet' | null
+  umsatz_original?: string | null
+  umsatz_kurs?: number | null
+  umsatz_quelle?: string | null
+  umsatz_hinweis?: string | null
+  umsatz_geprueft_am?: string | null
 }

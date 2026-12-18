@@ -63,7 +63,9 @@ PROJECT_ROOT = kundenpaket.PROJECT_ROOT
 # Was NICHT in den oeffentlichen Baum kommt (Leitentscheidung 1). Ein Muster mit "/" am Ende ist ein
 # ganzer Ordner, sonst ein exakter Pfad (`personendaten.pfad_trifft`). Alles andere, was oeffentlich nicht
 # stehen darf, wird im privaten Repo bereinigt: es gibt keinen zweiten, getrennt gepflegten Baum.
-NICHT_OEFFENTLICH: tuple[str, ...] = ("tasks/", ".claude/launch.json")
+# `docs/bms_ablauf/` (16.12.2026): Schaubild, Ablaufplan und Praesentation sind interne Unterlagen und
+# bleiben lokal; ins Kundenpaket kommen sie ohnehin nicht (DOKU_ERLAUBT in kundenpaket.py).
+NICHT_OEFFENTLICH: tuple[str, ...] = ("tasks/", ".claude/launch.json", "docs/bms_ablauf/")
 
 HAUPTZWEIG = "main"
 STATUS_MAX_ZEILEN = 40

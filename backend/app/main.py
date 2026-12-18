@@ -332,6 +332,12 @@ def _startup():
             print(tt("[einstellungen] Portal-Adressen auf den aktuellen Standard umgestellt: {liste}", liste=", ".join(umgestellt)), flush=True)
     except Exception as exc:  # noqa: BLE001 -- der Start darf daran nie scheitern
         print(tt("[einstellungen] WARNUNG: Portal-Adressen nicht umgestellt: {fehler}", fehler=exc), flush=True)
+    try:
+        abgeschaltet = _stillgelegte_portale_abschalten()
+        if abgeschaltet:
+            print(tt("[einstellungen] Stillgelegte Suchportale abgeschaltet: {liste}", liste=", ".join(abgeschaltet)), flush=True)
+    except Exception as exc:  # noqa: BLE001 -- der Start darf daran nie scheitern
+        print(tt("[einstellungen] WARNUNG: Stillgelegte Suchportale nicht abgeschaltet: {fehler}", fehler=exc), flush=True)
     # P2-59: Beispieldaten einer frischen Paket-Installation. Die Funktion prüft alle Bedingungen
     # selbst und wirft nie; die abgeleitete Profil-Struktur folgt den neuen Skills und dem Werdegang.
     from app import beispieldaten
@@ -1633,6 +1639,7 @@ def _einstellungen_singleton(session: Session) -> SuchEinstellung:
         e = SuchEinstellung(
             id=1,
             min_mitarbeiter=seed["min_mitarbeiter"],
+            min_umsatz_mio_eur=seed.get("min_umsatz_mio_eur", 0) or 0,
             suchbereich_json=json.dumps(seed["suchbereich"], ensure_ascii=False),
             plaene_json=json.dumps(seed["plaene"], ensure_ascii=False),
             modelle_json=json.dumps({fn: agent_runner.MODELL_STANDARD for fn in _MODELLE_FUNKTIONEN}),
@@ -1720,6 +1727,34 @@ def _portal_adressen_nachziehen() -> list[str]:
         return geaendert or (["Suchprofil-Datei"] if kopf_veraltet else [])
 
 
+def _stillgelegte_portale_abschalten() -> list[str]:
+    """Schaltet beim Start stillgelegte Portale ab (`suchprofil.PORTALE_STILLGELEGT`), in der
+    gespeicherten Liste und im Kopf der Suchprofil-Datei. Muster `_portal_adressen_nachziehen`:
+    legt keine Einstellungs-Zeile an. Gibt die Schlüssel der abgeschalteten Portale zurück, oder
+    ["Suchprofil-Datei"], wenn nur der Kopf veraltet war; leer heißt „nichts zu tun“."""
+    from pipeline import suchprofil
+    with Session(engine) as session:
+        e = session.get(SuchEinstellung, 1)
+        if not e:
+            return []
+        try:
+            gespeichert = json.loads(e.portale_json) if e.portale_json else []
+        except ValueError:
+            gespeichert = []
+        geaendert: list[str] = []
+        if isinstance(gespeichert, list) and gespeichert:
+            neu, geaendert = suchprofil.stillgelegte_abschalten(gespeichert)
+            if geaendert:
+                e.portale_json = json.dumps(neu, ensure_ascii=False)
+                session.add(e)
+                session.commit()
+                session.refresh(e)
+        kopf_veraltet = suchprofil.kopf_hat_aktives_stillgelegtes()
+        if geaendert or kopf_veraltet:
+            suchprofil.regenerieren(e)
+        return geaendert or (["Suchprofil-Datei"] if kopf_veraltet else [])
+
+
 def _einstellungen_out(e: SuchEinstellung) -> dict:
     modelle = json.loads(e.modelle_json) if e.modelle_json else {}
     # P2-59: die WIRKSAMEN Werte zeigen, nicht die gespeicherten. Eine früher gespeicherte, inzwischen
@@ -1732,10 +1767,13 @@ def _einstellungen_out(e: SuchEinstellung) -> dict:
     from pipeline import suchprofil
     suchbereich = json.loads(e.suchbereich_json)
     return {"min_mitarbeiter": e.min_mitarbeiter,
+            "min_umsatz_mio_eur": e.min_umsatz_mio_eur or 0,
             "suchbereich": suchbereich,
             "plaene": json.loads(e.plaene_json),
             "modelle": modelle,
             "portale": portale,
+            # Stillgelegte Portale: Die Karte zeigt die Zeile, sperrt aber Häkchen und Prüfen.
+            "portale_stillgelegt": sorted(suchprofil.PORTALE_STILLGELEGT),
             "unterlagen": _unterlagen_standard(e),   # P2-41
             # P2-51 (V6/V7): aktuelle Umkreis-Bezeichnung bzw. verfügbare Modelle — künftig NUR
             # noch hier gepflegt, die Oberfläche hält dazu keine eigene Kopie mehr.
@@ -1936,7 +1974,7 @@ def update_einstellungen(payload: dict, session: Session = Depends(get_session))
     Bezeichnung hängen) — die Bezeichnung bleibt so die KENNUNG (Design-Entscheidung 5), ohne
     dass ein Nutzer beim Umziehen still seinen Bestand verliert."""
     e = _einstellungen_singleton(session)
-    editierbar = {"min_mitarbeiter", "suchbereich", "plaene", "modelle", "portale", "unterlagen", "ki_anbieter"}
+    editierbar = {"min_mitarbeiter", "min_umsatz_mio_eur", "suchbereich", "plaene", "modelle", "portale", "unterlagen", "ki_anbieter"}
     unbekannt = set(payload) - editierbar
     if unbekannt:
         raise HTTPException(422, tx("Nicht editierbare Felder: {liste}", liste=', '.join(sorted(unbekannt))))
@@ -1949,6 +1987,22 @@ def update_einstellungen(payload: dict, session: Session = Depends(get_session))
         if wert < 0:
             raise HTTPException(422, tx("min_mitarbeiter darf nicht negativ sein"))
         e.min_mitarbeiter = wert
+
+    if "min_umsatz_mio_eur" in payload:
+        roh = payload["min_umsatz_mio_eur"]
+        try:
+            if isinstance(roh, bool):
+                raise TypeError
+            umsatz = float(roh)
+        except (TypeError, ValueError):
+            raise HTTPException(422, tx("min_umsatz_mio_eur muss eine Zahl sein"))
+        if umsatz != umsatz or umsatz in (float("inf"), float("-inf")):
+            raise HTTPException(422, tx("min_umsatz_mio_eur muss eine Zahl sein"))
+        if umsatz < 0:
+            raise HTTPException(422, tx("min_umsatz_mio_eur darf nicht negativ sein"))
+        if umsatz > 1_000_000:
+            raise HTTPException(422, tx("min_umsatz_mio_eur darf höchstens 1.000.000 betragen"))
+        e.min_umsatz_mio_eur = umsatz
 
     label_vorher = label_nachher = None
     if "suchbereich" in payload:
@@ -2006,7 +2060,9 @@ def update_einstellungen(payload: dict, session: Session = Depends(get_session))
             # `standard` server-seitig berechnen (s. Docstring oben) — nicht aus dem Payload
             # übernehmen, damit ein Client, der das Feld weglässt oder falsch setzt, die
             # Darstellungs-Unterscheidung Standard/Frei nicht verfälschen kann.
-            bestehend_portale[p["key"]] = {**p, "standard": p["key"] not in _PORTAL_FREI_KEYS}
+            # Ein stillgelegtes Portal bleibt aus, auch wenn der Client es einschalten will.
+            bestehend_portale[p["key"]] = {**p, "standard": p["key"] not in _PORTAL_FREI_KEYS,
+                                           **({"aktiv": False} if p["key"] in suchprofil.PORTALE_STILLGELEGT else {})}
         e.portale_json = json.dumps(
             [bestehend_portale[d["key"]] for d in suchprofil.PORTALE_DEFAULT if d["key"] in bestehend_portale],
             ensure_ascii=False)

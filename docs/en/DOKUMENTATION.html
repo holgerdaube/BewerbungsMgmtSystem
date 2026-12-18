@@ -2208,6 +2208,17 @@ three, P2-69 two, P2-72 three for the design):</p>
 <li><strong>Profile file (P2-69):</strong> <code>GET/PUT /profil/identitaet</code> — reads and writes <code>config/profil.md</code> via the
   card "Identity and search strategy". The response carries <code>stand</code> (SHA-256 of the file content); a PUT with an
   outdated <code>stand</code> is 409, a validation error 400. Before overwriting, the old file goes into the bin (see §8 "Profile file")</li>
+<li><strong>Minimum annual revenue:</strong> <code>SuchEinstellung.min_umsatz_mio_eur</code> (REAL, 0 = off, PATCH 0 to 1,000,000, YAML header
+  <code>min_umsatz_mio_eur</code>) and the fields <code>Company.umsatz_mio_eur</code>, <code>umsatz_zeitraum</code>, <code>umsatz_art</code> (<code>jahr</code>|<code>ttm</code>|<code>hochgerechnet</code>),
+  <code>umsatz_original</code>, <code>umsatz_kurs</code>, <code>umsatz_quelle</code>, <code>umsatz_hinweis</code>, <code>umsatz_geprueft_am</code>. Module <code>pipeline/umsatz.py</code>
+  (deterministic): <code>ezb_kurs</code> (ECB reference rates via <code>data-api.ecb.europa.eu</code>, <code>EUR = amount / rate</code>, annual or
+  quarterly average, fallback to the latest daily rate, cache <code>data/cache/ezb_kurse.json</code>), <code>normalisieren</code>
+  (annual figure, otherwise the sum of the four most recent consecutive quarters, otherwise the latest quarter ×4 as “hochgerechnet”),
+  <code>entscheiden</code> (<code>drin</code>|<code>raus</code>|<code>unklar</code>; one limit is enough, revenue older than three years and extrapolated values below the limit
+  count as unknown), <code>speichern</code>, <code>nachschlagen</code>. Command line: <code>python -m pipeline.umsatz erfassen --company-id &lt;id&gt; --json &lt;file&gt;</code>,
+  <code>nachschlagen --firma "&lt;name&gt;"</code>, <code>entscheiden --firma "&lt;name&gt;" --mitarbeiter "&lt;evidence&gt;" [--umsatz-json &lt;file&gt;]</code> (revenue from the job ad takes precedence over the stored value). Research happens only in <code>firma-pruefen</code>
+  and <code>zielfirmen-sweep</code> (skipped if a value is at most 12 months old); <code>jobsuche</code>, <code>mail-jobsuche</code> and
+  <code>headhunter-suche</code> only call <code>entscheiden</code>. The Federal Gazette, the company register and North Data are not retrieved automatically.</li>
 <li><strong>Settings (Phase 49/50, P2-51):</strong> <code>GET/PATCH /einstellungen</code> — search area, company size,
   plans A/B/C and AI model choice per function; additionally <code>umkreis_label</code>, <code>modell_optionen</code>,
   <code>modell_standard</code> in both responses, <code>umbenennung</code> in the PATCH response on a
@@ -2516,4 +2527,4 @@ their reasons (measurement data as reference).</p>
 "Package service and network rules", 13.10.2026, P2-71), the section "Profile file" on 11.10.2026 (P2-69), the paragraphs "Saving the posting text" and "Portal status" on 14.10.2026 (P2-75, P2-76). Since parallel build sessions are running,
 the authoritative source is always the code itself, not this file.</em></p></section>
 </div></body></html>
-<!-- docs_render quelle=DOKUMENTATION.md sha256=ea9ce2bd746832f6e57628e876d580487acb5a81a3ee4dd8cda5dae7eac5d0b9 -->
+<!-- docs_render quelle=DOKUMENTATION.md sha256=1e8754087bdeebb81963af99abca3ca2c4310bc5ca1c245759b0a0367ccfb0aa -->

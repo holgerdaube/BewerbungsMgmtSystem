@@ -2089,6 +2089,17 @@ three, P2-69 two, P2-72 three for the design):
 - **Profile file (P2-69):** `GET/PUT /profil/identitaet` — reads and writes `config/profil.md` via the
   card "Identity and search strategy". The response carries `stand` (SHA-256 of the file content); a PUT with an
   outdated `stand` is 409, a validation error 400. Before overwriting, the old file goes into the bin (see §8 "Profile file")
+- **Minimum annual revenue:** `SuchEinstellung.min_umsatz_mio_eur` (REAL, 0 = off, PATCH 0 to 1,000,000, YAML header
+  `min_umsatz_mio_eur`) and the fields `Company.umsatz_mio_eur`, `umsatz_zeitraum`, `umsatz_art` (`jahr`|`ttm`|`hochgerechnet`),
+  `umsatz_original`, `umsatz_kurs`, `umsatz_quelle`, `umsatz_hinweis`, `umsatz_geprueft_am`. Module `pipeline/umsatz.py`
+  (deterministic): `ezb_kurs` (ECB reference rates via `data-api.ecb.europa.eu`, `EUR = amount / rate`, annual or
+  quarterly average, fallback to the latest daily rate, cache `data/cache/ezb_kurse.json`), `normalisieren`
+  (annual figure, otherwise the sum of the four most recent consecutive quarters, otherwise the latest quarter ×4 as “hochgerechnet”),
+  `entscheiden` (`drin`|`raus`|`unklar`; one limit is enough, revenue older than three years and extrapolated values below the limit
+  count as unknown), `speichern`, `nachschlagen`. Command line: `python -m pipeline.umsatz erfassen --company-id <id> --json <file>`,
+  `nachschlagen --firma "<name>"`, `entscheiden --firma "<name>" --mitarbeiter "<evidence>" [--umsatz-json <file>]` (revenue from the job ad takes precedence over the stored value). Research happens only in `firma-pruefen`
+  and `zielfirmen-sweep` (skipped if a value is at most 12 months old); `jobsuche`, `mail-jobsuche` and
+  `headhunter-suche` only call `entscheiden`. The Federal Gazette, the company register and North Data are not retrieved automatically.
 - **Settings (Phase 49/50, P2-51):** `GET/PATCH /einstellungen` — search area, company size,
   plans A/B/C and AI model choice per function; additionally `umkreis_label`, `modell_optionen`,
   `modell_standard` in both responses, `umbenennung` in the PATCH response on a

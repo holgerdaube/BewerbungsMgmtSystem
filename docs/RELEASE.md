@@ -377,7 +377,7 @@ Ablauf des Werkzeugs:
 1. `--ref` (Vorgabe `HEAD`) muss in `main` enthalten sein. Bei `HEAD` mit ungesicherten Änderungen warnt das
    Werkzeug: Exportiert wird der Commit, nicht der Arbeitsbaum.
 2. Die Einträge kommen per `git archive` aus dem Commit (wie beim Paketbau), abzüglich der kurzen
-   Ausschlussliste `NICHT_OEFFENTLICH` (`tasks/`, `.claude/launch.json`). Es gibt keinen zweiten,
+   Ausschlussliste `NICHT_OEFFENTLICH` (`tasks/`, `.claude/launch.json`, `docs/bms_ablauf/`). Es gibt keinen zweiten,
    getrennt gepflegten Baum und keine Ersatzdateien beim Export: Was öffentlich nicht stehen darf, wird im
    Entwicklungs-Repo bereinigt.
 3. Die Prüfung nutzt die Regeln von `pipeline/personendaten.py` im Umfang „oeffentlich“ (alle Dateien, keine

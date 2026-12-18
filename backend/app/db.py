@@ -62,6 +62,15 @@ engine = create_engine(
 _ADD_COLUMNS = {
     "company": [
         ("fit_ampel", "TEXT"),      # gruen|gelb|rot — Phase 24 F, gesetzt von firma-pruefen
+        # Jahresumsatz (pipeline/umsatz.py), alle optional
+        ("umsatz_mio_eur", "REAL"),
+        ("umsatz_zeitraum", "TEXT"),
+        ("umsatz_art", "TEXT"),
+        ("umsatz_original", "TEXT"),
+        ("umsatz_kurs", "REAL"),
+        ("umsatz_quelle", "TEXT"),
+        ("umsatz_hinweis", "TEXT"),
+        ("umsatz_geprueft_am", "TEXT"),
     ],
     "email": [
         ("reply_draft_at", "TEXT"),  # Phase 27 — Antwort-Entwurf liegt in Gmail seit …
@@ -135,6 +144,8 @@ _ADD_COLUMNS = {
         ("deleted_at", "TEXT"),         # Phase 28 A — Soft-Delete-Tombstone
     ],
     "sucheinstellung": [
+        # Mindest-Jahresumsatz in Mio. €, 0 = aus — bestehende Singleton-Zeile bekommt 0 statt NULL.
+        ("min_umsatz_mio_eur", "REAL DEFAULT 0"),
         # P2-86 — bestehende Installationen bleiben bei Claude.
         ("ki_anbieter", "TEXT DEFAULT 'claude'"),
         # P2-88 — bestehende Installationen bleiben auf Deutsch (Modell-Vorgabe "": s. models.py).

@@ -230,6 +230,12 @@ leere Datenbank und eine Startfassung von `config/suchprofile.yaml` selbst an.
 Für den Zugriff aus dem eigenen WLAN (etwa vom Tablet) gibt es `start_lan.command`.
 **Beenden:** `Ctrl+C` im Server-Fenster, sonst `stop.command`.
 
+**Aus dem App-Portal (nur Entwicklung, macOS):** `start.sh` startet den Server im Hintergrund auf dem
+Port aus der `.env` (`PORT=8000` aus `.env.example` übernehmen), `stop.sh` beendet ihn. Laufen oder
+warten KI-Läufe, endet `stop.sh` ohne `--force` mit Exit 1, wie `stop.command`. Beide Skripte und
+`portal.json` sind für das Daube.Tech App-Portal gedacht und kommen nicht ins Kundenpaket. Nicht mit
+`start.command` mischen: einen von dort gestarteten Server beendet nur `stop.command`.
+
 ---
 
 # Teil 3 — Erste Einrichtung (beide Plattformen)

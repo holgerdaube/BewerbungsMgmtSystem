@@ -136,9 +136,9 @@ function PlanKarte({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
 // P2-51: `umkreisLabel` kommt vom Backend (V7, „<Stadt-Kurzform> +<km>km") statt einer fest
 // verdrahteten Bezeichnung — zeigt nach dem Speichern den zuletzt vom Server bestätigten Stand,
 // nicht die gerade eingegebenen, noch ungespeicherten Werte.
-function SuchbereichKarte({ suchbereich, minMitarbeiter, umkreisLabel, onSaved }:
-  { suchbereich: EinstellungenT['suchbereich']; minMitarbeiter: number; umkreisLabel: string | null; onSaved: () => void }) {
-  const initial = { ...suchbereich, min_mitarbeiter: minMitarbeiter }
+function SuchbereichKarte({ suchbereich, minMitarbeiter, minUmsatz, umkreisLabel, onSaved }:
+  { suchbereich: EinstellungenT['suchbereich']; minMitarbeiter: number; minUmsatz: number; umkreisLabel: string | null; onSaved: () => void }) {
+  const initial = { ...suchbereich, min_mitarbeiter: minMitarbeiter, min_umsatz_mio_eur: minUmsatz }
   const [f, setF] = useState(initial)
   const [original, setOriginal] = useState(initial)
   const [label, setLabel] = useState(umkreisLabel)
@@ -155,6 +155,7 @@ function SuchbereichKarte({ suchbereich, minMitarbeiter, umkreisLabel, onSaved }
         method: 'PATCH',
         body: JSON.stringify({
           min_mitarbeiter: f.min_mitarbeiter,
+          min_umsatz_mio_eur: f.min_umsatz_mio_eur,
           suchbereich: {
             remote: { aktiv: f.remote.aktiv },
             deutschlandweit: { aktiv: f.deutschlandweit.aktiv },
@@ -211,6 +212,13 @@ function SuchbereichKarte({ suchbereich, minMitarbeiter, umkreisLabel, onSaved }
             onChange={(e) => setF({ ...f, min_mitarbeiter: Number(e.target.value) || 0 })} />
           {t('einstellungen:suchbereich.min_groesse_nach')}
         </label>
+        <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+          {t('einstellungen:suchbereich.min_umsatz_vor')}
+          <input type="number" min={0} step={1} className={`${INPUT} w-24`} value={f.min_umsatz_mio_eur}
+            onChange={(e) => setF({ ...f, min_umsatz_mio_eur: Math.max(0, Number(e.target.value) || 0) })} />
+          {t('einstellungen:suchbereich.min_umsatz_nach')}
+        </label>
+        <div className="mt-1 text-xs text-slate-500">{t('einstellungen:suchbereich.min_umsatz_hinweis')}</div>
       </div>
       {label && <div className="mt-2 text-xs text-slate-400">{t('einstellungen:suchbereich.in_jobliste', { label })}</div>}
       {umbenennung && (
@@ -404,7 +412,7 @@ const PRUEF_TEXT: Record<PruefErgebnis['status'], string> = {
   gruen: 'text-emerald-600', amber: 'text-amber-600', rot: 'text-rose-600',
 }
 
-function PortaleKarte({ portale, onSaved }: { portale: Portal[]; onSaved: () => void }) {
+function PortaleKarte({ portale, stillgelegt, onSaved }: { portale: Portal[]; stillgelegt: string[]; onSaved: () => void }) {
   const [f, setF] = useState(portale)
   const [original, setOriginal] = useState(portale)
   const [saving, setSaving] = useState(false)
@@ -450,10 +458,12 @@ function PortaleKarte({ portale, onSaved }: { portale: Portal[]; onSaved: () => 
 
   const zeile = (p: Portal) => {
     const status = pruefung[p.key]
+    const aus = stillgelegt.includes(p.key)
     return (
       <div key={p.key} className="py-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <input type="checkbox" checked={p.aktiv} title={t('einstellungen:allgemein.aktiv')}
+          <input type="checkbox" checked={p.aktiv && !aus} disabled={aus}
+            title={aus ? t('einstellungen:portale.stillgelegt') : t('einstellungen:allgemein.aktiv')}
             onChange={(e) => setZeile(p.key, { aktiv: e.target.checked })} />
           <input className={`${INPUT} w-32 shrink-0 text-sm`} value={p.name}
             onChange={(e) => setZeile(p.key, { name: e.target.value })}
@@ -462,7 +472,7 @@ function PortaleKarte({ portale, onSaved }: { portale: Portal[]; onSaved: () => 
             onChange={(e) => setZeile(p.key, { url: e.target.value })}
             placeholder={p.standard ? undefined : 'https://…'} />
           <span className="w-28 shrink-0 text-[11px] text-slate-400">{zugriffLabel(p.zugriff)}</span>
-          <button onClick={() => pruefen(p.key)} disabled={status?.loading || !p.url.trim()}
+          <button onClick={() => pruefen(p.key)} disabled={aus || status?.loading || !p.url.trim()}
             className="shrink-0 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
             {status?.loading ? t('einstellungen:portale.pruefe') : t('einstellungen:portale.pruefen')}
           </button>
@@ -474,6 +484,7 @@ function PortaleKarte({ portale, onSaved }: { portale: Portal[]; onSaved: () => 
           </div>
         )}
         {status?.fehler && <div className="ml-6 mt-1 text-xs text-rose-600">{status.fehler}</div>}
+        {aus && <div className="ml-6 mt-1 text-xs text-slate-500">{t('einstellungen:portale.stillgelegt')}</div>}
       </div>
     )
   }
@@ -1003,7 +1014,7 @@ export default function Einstellungen() {
       <MailKontoKarte />
       <KiKarte ki={data.ki_anbieter} optionen={data.ki_anbieter_optionen} onSaved={load} />
       <div className="grid gap-4 md:grid-cols-2">
-        <SuchbereichKarte suchbereich={data.suchbereich} minMitarbeiter={data.min_mitarbeiter}
+        <SuchbereichKarte suchbereich={data.suchbereich} minMitarbeiter={data.min_mitarbeiter} minUmsatz={data.min_umsatz_mio_eur ?? 0}
           umkreisLabel={data.umkreis_label} onSaved={load} />
         <ModelleKarte key={data.ki_anbieter} modelle={data.modelle} modellOptionen={data.modell_optionen} modellStandard={data.modell_standard} onSaved={load} />
       </div>
@@ -1014,7 +1025,7 @@ export default function Einstellungen() {
         </div>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <PortaleKarte portale={data.portale} onSaved={load} />
+        <PortaleKarte portale={data.portale} stillgelegt={data.portale_stillgelegt ?? []} onSaved={load} />
         <UnterlagenKarte unterlagen={data.unterlagen} onSaved={load} />
       </div>
       <BeiratKarte />

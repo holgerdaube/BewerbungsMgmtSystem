@@ -14,6 +14,10 @@
 # Der installierte Hook ist nur ein duenner Wrapper, der das versionierte
 # scripts/precommit_secret_scan.sh aufruft (ein Quellcode, kein Duplikat) -- Aenderungen an
 # der Musterliste wirken damit sofort, ohne Neu-Installation.
+# Mit zsh oder sh aufgerufen ist BASH_SOURCE leer und die Pfade landen eine Ebene zu hoch:
+# dann einmal mit bash neu starten.
+if [ -z "${BASH_VERSION:-}" ]; then exec /bin/bash "$0" "$@"; fi
+
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -44,6 +44,8 @@
 "[db] WARNUNG: UNIQUE-Index '{name}' auf '{table}({expr})' konnte nicht angelegt werden (vermutlich Kollision im Bestand): {art}: {fehler}": "[db] WARNING: UNIQUE index '{name}' on '{table}({expr})' could not be created (probably a clash in existing data): {art}: {fehler}",
 "[einstellungen] Portal-Adressen auf den aktuellen Standard umgestellt: {liste}": "[einstellungen] Portal addresses updated to the current default: {liste}",
 "[einstellungen] WARNUNG: Portal-Adressen nicht umgestellt: {fehler}": "[einstellungen] WARNING: portal addresses not updated: {fehler}",
+"[einstellungen] Stillgelegte Suchportale abgeschaltet: {liste}": "[einstellungen] Discontinued search portals switched off: {liste}",
+"[einstellungen] WARNUNG: Stillgelegte Suchportale nicht abgeschaltet: {fehler}": "[einstellungen] WARNING: discontinued search portals not switched off: {fehler}",
 "[netzwerk-import] {kennung}: {neu} neu, {ergaenzt} ergänzt, Sicherung {sicherung}": "[netzwerk-import] {kennung}: {neu} new, {ergaenzt} updated, backup {sicherung}",
 "[papierkorb] FEHLER beim Verschieben von '{pfad}' (Company {company_id}, delete_company): {fehler}": "[papierkorb] ERROR moving '{pfad}' (company {company_id}, delete_company): {fehler}",
 "[papierkorb] FEHLER beim Verschieben von '{pfad}' (Job {job_id}, delete_job): {fehler}": "[papierkorb] ERROR moving '{pfad}' (job {job_id}, delete_job): {fehler}",

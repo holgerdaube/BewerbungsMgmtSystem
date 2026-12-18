@@ -351,12 +351,22 @@ def firma_key(name) -> str:
     roh_slug = _slug(name)
     if not roh_slug:
         return roh_slug
+    return "".join(firma_woerter(name)) or roh_slug
+
+
+def firma_woerter(name) -> list:
+    """Die Wörter, aus denen `firma_key` den Schlüssel zusammensetzt: Kleinbuchstaben, Sonderzeichen
+    als Trenner, Zusatzwörter (FIRMEN_ZUSAETZE, iberische Endungen) entfernt. Kann leer sein, wenn
+    der Name nur aus Zusätzen besteht — den Rückfall entscheidet der Aufrufer (`firma_key` nimmt
+    den rohen Slug).
+
+    Eigene Funktion, weil der Postfach-Abgleich (`gmail_ingest._ist_namensstamm`) die Wortgrenzen
+    braucht, die im zusammengezogenen Schlüssel verloren sind."""
     klein = _EINZELBUCHSTABEN_KETTE.sub(lambda m: re.sub(r"[./]", "", m.group(0)), str(name or "").lower())
     ohne_sonderzeichen = re.sub(r"[^a-z0-9]+", " ", klein)
     bereinigt = FIRMEN_ZUSAETZE.sub(" ", ohne_sonderzeichen)
     bereinigt = _FIRMEN_ZUSATZ_ENDE.sub("", bereinigt.rstrip())
-    schluessel = re.sub(r"\s+", "", bereinigt)
-    return schluessel or roh_slug
+    return bereinigt.split()
 
 
 # ── Gender-Zusatz (P2-36) ──────────────────────────────────────────────────────────────────────────────
@@ -397,6 +407,24 @@ def titel_ohne_gender(title) -> str:
     (bleiben roh, s. Kommentar an `ct_key`)."""
     ohne_zusatz = GENDER_RE.sub(" ", str(title or ""))
     return re.sub(r"\s+", " ", ohne_zusatz).strip()
+
+
+def titel_ohne_firmenvorsatz(title, company) -> str:
+    """Stellentitel ohne vorangestellten Firmennamen: „Firma X GmbH: Rolle“ wird zu „Rolle“.
+
+    Arbeitgeber setzen ihren Namen bei der Arbeitsagentur oft vor den Titel. Die Mails ihres
+    Bewerbermanagements nennen die Rolle ohne ihn, und der Postfach-Abgleich fand die Stelle deshalb
+    nicht (Echtfall 17.12.2026, `gmail_ingest`).
+
+    Weg fällt nur, was vor dem ersten „: “ steht und mit `firma_key` dieselbe Firma wie `company`
+    ergibt. Ein Doppelpunkt im Titel selbst („Bereichsleitung: Vertrieb Nord“) bleibt stehen.
+    GEMESSEN (17.12.2026, read-only gegen die laufende DB): 9 Titel mit „: “, bei 8 steht davor der
+    Firmenname der Stelle (alle von der Arbeitsagentur), der neunte ist ein solcher Doppelpunkt."""
+    titel = str(title or "")
+    vorsatz, trenner, rest = titel.partition(": ")
+    if trenner and rest.strip() and firma_woerter(vorsatz) and firma_key(vorsatz) == firma_key(company):
+        return rest.strip()
+    return titel
 
 
 def rollen_schluessel(title) -> str:

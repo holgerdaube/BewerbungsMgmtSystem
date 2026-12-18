@@ -33,6 +33,15 @@ class Company(UtcZeit, SQLModel, table=True):
     notes: Optional[str] = None
     fit_analysis_path: Optional[str] = None  # path to company-fit HTML dashboard
     fit_ampel: Optional[str] = None          # gruen|gelb|rot — Phase 24 F, strukturiert statt nur im HTML
+    # Jahresumsatz (einmal je Firma recherchiert, s. pipeline/umsatz.py und tasks/spec_umsatz_firmengroesse.md)
+    umsatz_mio_eur: Optional[float] = None   # Mio. €, 1 Nachkommastelle
+    umsatz_zeitraum: Optional[str] = None    # "2025" | "Q2/2025–Q1/2026" | "Q3/2026"
+    umsatz_art: Optional[str] = None         # jahr | ttm | hochgerechnet
+    umsatz_original: Optional[str] = None    # Angabe wie gefunden, z. B. "1,2 Mrd. USD"
+    umsatz_kurs: Optional[float] = None      # verwendeter EZB-Kurs (je 1 EUR), None bei EUR
+    umsatz_quelle: Optional[str] = None      # URL
+    umsatz_hinweis: Optional[str] = None     # z. B. "Konzern"
+    umsatz_geprueft_am: Optional[str] = None # ISO-Datum
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -592,6 +601,8 @@ class SuchEinstellung(UtcZeit, SQLModel, table=True):
     """
     id: Optional[int] = Field(default=None, primary_key=True)          # immer 1
     min_mitarbeiter: int = Field(default=100)                          # globale Firmengröße
+    # Mindest-Jahresumsatz in Mio. €, 0 = aus. SQL-DEFAULT wie portal_closed (rohe INSERTs ohne die Spalte bleiben gültig).
+    min_umsatz_mio_eur: float = Field(default=0.0, sa_column_kwargs={"server_default": "0"})
     suchbereich_json: str = Field(default="{}")                        # globaler Suchbereich (Remote/Deutschlandweit/Umkreis)
     plaene_json: str = Field(default="[]")                             # Liste der 3 Pläne A/B/C
     # Phase 50 (Aliase seit P2-51 in agent_runner.MODELLE, s. dort) — Dict {funktion: Alias}

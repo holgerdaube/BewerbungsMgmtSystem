@@ -376,7 +376,7 @@ How the tool proceeds:
 1. `--ref` (default `HEAD`) must be contained in `main`. If `HEAD` has unsaved changes, the
    tool warns: the commit is exported, not the working tree.
 2. The entries come from the commit via `git archive` (as in the package build), minus the short
-   exclusion list `NICHT_OEFFENTLICH` (`tasks/`, `.claude/launch.json`). There is no second,
+   exclusion list `NICHT_OEFFENTLICH` (`tasks/`, `.claude/launch.json`, `docs/bms_ablauf/`). There is no second,
    separately maintained tree and no replacement files on export: what must not be public is cleaned up in the
    development repo.
 3. The check uses the rules of `pipeline/personendaten.py` in the scope "oeffentlich" (all files, no

@@ -75,7 +75,7 @@ PORTALE_DEFAULT = [
      "zugriff": "fetch", "aktiv": True, "standard": True},
     {"key": "arbeitsagentur", "name": "Arbeitsagentur",
      "url": "https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=1&was=$QUERY&suchbereich=jobs",
-     "zugriff": "fetch", "aktiv": True, "standard": True},
+     "zugriff": "fetch", "aktiv": False, "standard": True},   # stillgelegt, s. PORTALE_STILLGELEGT
     {"key": "frei1", "name": "", "url": "", "zugriff": "websearch", "aktiv": False, "standard": False},
     {"key": "frei2", "name": "", "url": "", "zugriff": "websearch", "aktiv": False, "standard": False},
 ]
@@ -91,6 +91,32 @@ PORTALE_FRUEHERE_STANDARDS = {
     "nejo": ("https://mynejo.com/de-de/jobs?q=$QUERY&page=$PAGE",),
     "arbeitsagentur": ("https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=1&was=$QUERY",),
 }
+
+
+# Stillgelegte Portale (16.12.2026): Die Zeile bleibt in der Liste und der Code liegen (Regel
+# „Stilllegen statt rückbauen“), aber das Portal ist immer aus und lässt sich nicht einschalten.
+# Arbeitsagentur: Die Nutzungsbedingungen der BA (Ziffer 2a Abs. 3, Stand 10.11.2026) verbieten
+# ausdrücklich Robots, Webspider und das Auslesen von Inhalten zur Datensammlung und -auswertung
+# über nicht freigegebene Schnittstellen. Genau das tat `pipeline/arbeitsagentur_client.py`: Er
+# rief die Suchseite automatisch ab, nachdem die BA ihre REST-Schnittstelle gesperrt hatte. Weil
+# das BMS öffentlich verteilt wird, hätte jede Installation so gegen die Bedingungen verstoßen.
+# Wieder einschalten nur, wenn die BA einen zulässigen Weg anbietet: Eintrag hier entfernen,
+# `aktiv` in `PORTALE_DEFAULT` und die Sperre in `arbeitsagentur_client.run` zurücknehmen.
+PORTALE_STILLGELEGT = {
+    "arbeitsagentur": "Nutzungsbedingungen der Bundesagentur für Arbeit, Ziffer 2a Abs. 3",
+}
+
+
+def stillgelegte_abschalten(portale: list) -> tuple[list, list]:
+    """Setzt `aktiv` bei stillgelegten Portalen auf false. Gibt die neue Liste und die Schlüssel
+    der Portale zurück, die bis eben aktiv waren; die übergebene Liste bleibt unverändert."""
+    neu, geaendert = [], []
+    for portal in portale:
+        if isinstance(portal, dict) and portal.get("key") in PORTALE_STILLGELEGT and portal.get("aktiv"):
+            portal = {**portal, "aktiv": False}
+            geaendert.append(portal["key"])
+        neu.append(portal)
+    return neu, geaendert
 
 
 def _ist_fruehere_standardadresse(portal) -> bool:
@@ -123,13 +149,25 @@ def kopf_hat_fruehere_standardadresse(pfad: Path = None) -> bool:
     Portal-Liste (Altbestand vor Phase 87) zeigt in der Oberfläche schon die neuen Standards, im
     Kopf der Datei steht aber noch, was beim letzten Speichern galt. Die Such-Skills lesen die
     Datei. Eine fehlende oder unlesbare Datei ist hier kein Fehler, sondern „nichts zu tun“."""
+    return any(_ist_fruehere_standardadresse(p) for p in _kopf_portale(pfad))
+
+
+def kopf_hat_aktives_stillgelegtes(pfad: Path = None) -> bool:
+    """True, wenn im Kopf der Suchprofil-Datei ein stillgelegtes Portal noch als aktiv steht.
+    Gleicher Grund wie bei `kopf_hat_fruehere_standardadresse`: Die Such-Skills lesen die Datei."""
+    return any(isinstance(p, dict) and p.get("key") in PORTALE_STILLGELEGT and p.get("aktiv")
+               for p in _kopf_portale(pfad))
+
+
+def _kopf_portale(pfad: Path = None) -> list:
+    """Portal-Liste aus dem Kopf der Suchprofil-Datei; fehlt oder klemmt die Datei: leer."""
     pfad = pfad or SUCHPROFILE_PATH
     try:
         daten = yaml.safe_load(pfad.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
-        return False
+        return []
     portale = daten.get("portale") if isinstance(daten, dict) else None
-    return isinstance(portale, list) and any(_ist_fruehere_standardadresse(p) for p in portale)
+    return portale if isinstance(portale, list) else []
 
 
 # P2-51 (V7) — Umkreis-Bezeichnung: bleibt die KENNUNG (Job.tab/Company.region referenzieren sie
@@ -229,7 +267,8 @@ def _vereinigung(plaene: list, feld: str) -> list:
     return ergebnis
 
 
-def baue_managed(min_mitarbeiter: int, suchbereich: dict, plaene: list, portale: list = None) -> dict:
+def baue_managed(min_mitarbeiter: int, suchbereich: dict, plaene: list, portale: list = None,
+                 min_umsatz_mio_eur: float = 0) -> dict:
     """DB-Werte → managed dict für die YAML (Design-Entscheidung 3): `plaene` NEU/strukturiert,
     `titel_plan_a/b/c` + `seniority_min/ziel` + `branche` als flache Alt-Spiegel (Abwärtskompa-
     tibilität für die 9 Konsumenten), `buckets` aus `suchbereich` regeneriert, `min_mitarbeiter`
@@ -280,7 +319,8 @@ def baue_managed(min_mitarbeiter: int, suchbereich: dict, plaene: list, portale:
 
     # Phase 87 — frische Dict-Kopien (kein geteiltes Objekt mit dem Aufrufer/der DB-Zeile),
     # aus demselben Anker-Grund wie bei den Plänen oben; Fallback auf PORTALE_DEFAULT, s. Docstring.
-    portale_liste = [dict(p) for p in (portale or PORTALE_DEFAULT)]
+    # Stillgelegte Portale stehen im Kopf nie als aktiv, egal was gespeichert ist.
+    portale_liste, _ = stillgelegte_abschalten([dict(p) for p in (portale or PORTALE_DEFAULT)])
 
     return {
         "plaene": [_plan_kopie(plan_a), _plan_kopie(plan_b), _plan_kopie(plan_c)],
@@ -292,6 +332,7 @@ def baue_managed(min_mitarbeiter: int, suchbereich: dict, plaene: list, portale:
         "branche": _vereinigung(plaene, "branche"),
         "buckets": buckets,
         "min_mitarbeiter": min_mitarbeiter,
+        "min_umsatz_mio_eur": min_umsatz_mio_eur,
         "portale": portale_liste,
     }
 
@@ -364,7 +405,9 @@ def seed_aus_yaml(pfad: Path) -> dict:
         "umkreis": umkreis,
     }
 
-    return {"min_mitarbeiter": daten.get("min_mitarbeiter", 100), "suchbereich": suchbereich, "plaene": plaene,
+    return {"min_mitarbeiter": daten.get("min_mitarbeiter", 100),
+            "min_umsatz_mio_eur": daten.get("min_umsatz_mio_eur", 0),
+            "suchbereich": suchbereich, "plaene": plaene,
             "portale": [dict(p) for p in PORTALE_DEFAULT]}
 
 
@@ -457,5 +500,6 @@ def regenerieren(einstellung) -> None:
         json.loads(einstellung.suchbereich_json),
         json.loads(einstellung.plaene_json),
         json.loads(einstellung.portale_json) if einstellung.portale_json else [],
+        min_umsatz_mio_eur=einstellung.min_umsatz_mio_eur or 0,
     )
     schreibe_suchprofile(managed, SUCHPROFILE_PATH)

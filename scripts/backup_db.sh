@@ -40,6 +40,10 @@
 # Wahrscheinlichkeit einer Kollision, die Suffix-Schleife schliesst sie aus: zwei Aufrufe
 # innerhalb derselben Sekunde ueberschreiben sich nicht mehr lautlos.
 
+# Mit zsh oder sh aufgerufen ist BASH_SOURCE leer und die Pfade landen eine Ebene zu hoch:
+# dann einmal mit bash neu starten.
+if [ -z "${BASH_VERSION:-}" ]; then exec /bin/bash "$0" "$@"; fi
+
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -1139,6 +1139,11 @@ async def _turn_anthropic(system_prompt: str, user_prompt: str, model: str, on_d
                             await on_delta(d["text"])
                 elif obj.get("type") == "result":
                     result_text, kosten, api_fehler = _result_event_auswerten(obj)
+            # Ende der Ausgabe heißt nicht Ende des Prozesses: Ohne dieses Warten ist
+            # `returncode` oft noch None, der Prozess würde unten getötet und die Meldung
+            # nennte „exit None“ statt des echten Codes (Muster `_turn_openai`). Liegt im
+            # Zeitlimit, ein hängendes Kind endet also weiterhin per Timeout und kill().
+            await proc.wait()
         await asyncio.wait_for(_lesen(), timeout=timeout)
     finally:
         if proc.returncode is None:

@@ -384,7 +384,7 @@ local working copy of the public repo:</p>
 <li><code>--ref</code> (default <code>HEAD</code>) must be contained in <code>main</code>. If <code>HEAD</code> has unsaved changes, the
    tool warns: the commit is exported, not the working tree.</li>
 <li>The entries come from the commit via <code>git archive</code> (as in the package build), minus the short
-   exclusion list <code>NICHT_OEFFENTLICH</code> (<code>tasks/</code>, <code>.claude/launch.json</code>). There is no second,
+   exclusion list <code>NICHT_OEFFENTLICH</code> (<code>tasks/</code>, <code>.claude/launch.json</code>, <code>docs/bms_ablauf/</code>). There is no second,
    separately maintained tree and no replacement files on export: what must not be public is cleaned up in the
    development repo.</li>
 <li>The check uses the rules of <code>pipeline/personendaten.py</code> in the scope "oeffentlich" (all files, no
@@ -488,4 +488,4 @@ approval of workflow runs for all external contributors. Wiki and Projects stay 
 data; a name that appears nowhere slips through. That is why reviewing the export before the first switch of the repo to
 public remains mandatory.</p></section>
 </div></body></html>
-<!-- docs_render quelle=RELEASE.md sha256=4d110cd7af71e338c273cfa4afd3f9bcbc5953597bc8b07668dc95406babc88d -->
+<!-- docs_render quelle=RELEASE.md sha256=7039bd0e8f5610d6d6122a22c2bea0231bab8f8e0ebc4f2a6aca84bdc3c61222 -->

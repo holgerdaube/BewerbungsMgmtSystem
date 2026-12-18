@@ -302,7 +302,7 @@ Neu → Prüfen → Beworben → Interview → Angebot → (Zusage / Absage)
 
 Der **Tageslauf** ist der Morgenlauf und orchestriert seriell:
 
-1. **Jobsuche** (WebSearch + Nejo + Arbeitsagentur, optional Apify) — drei Läufe nach Bucket (Remote ·
+1. **Jobsuche** (WebSearch + Nejo, optional Apify; Arbeitsagentur seit 16.12.2026 stillgelegt) — drei Läufe nach Bucket (Remote ·
    Deutschlandweit · Stadt +Umkreis), neue Treffer nach Vier-Augen als „Neu"
 2. **Mail-Jobsuche** — Job-Alert-Mails aus dem Postfach zu Stellen verarbeiten
 3. **Zielfirmen-Sweep** — rotierend 12 Karriereseiten prüfen
@@ -381,7 +381,7 @@ Company-Fit + CV in einem Rutsch. Danach optional: `entscheider-recherche`,
 
 ### Suche — neue Stellen finden (→ Status „Neu")
 
-- **jobsuche** — „such nach neuen Stellen" · WebSearch (Standard) + Nejo + Arbeitsagentur (deutsche Titel-Synonyme) + optional Apify,
+- **jobsuche** — „such nach neuen Stellen" · WebSearch (Standard) + Nejo + optional Apify (Arbeitsagentur stillgelegt: Nutzungsbedingungen der BA, Ziffer 2a Abs. 3),
   ein Lauf je Bucket, harte Grenzen (u. a. nur Firmen mit 100+ Mitarbeitern, Beleg-Regel),
   Zielstellen-Fit 1–5, Vier-Augen, Ingest. *Headless-fähig.*
 - **mail-jobsuche** — „Mail-Jobsuche" · Job-Alert-Mails aus Gmail → mehrere Postings je Digest,
@@ -2103,6 +2103,17 @@ drei, P2-69 zwei, P2-72 drei für das Design):
 - **Profil-Datei (P2-69):** `GET/PUT /profil/identitaet` — liest und schreibt `config/profil.md` über die
   Karte „Identität und Suchstrategie“. Die Antwort trägt `stand` (SHA-256 des Dateiinhalts); ein PUT mit
   veraltetem `stand` ist 409, ein Prüffehler 400. Vor dem Überschreiben geht die alte Datei in den Papierkorb (s. §8 „Profil-Datei“)
+- **Mindest-Jahresumsatz:** `SuchEinstellung.min_umsatz_mio_eur` (REAL, 0 = aus, PATCH 0 bis 1 000 000, YAML-Kopf
+  `min_umsatz_mio_eur`) und die Felder `Company.umsatz_mio_eur`, `umsatz_zeitraum`, `umsatz_art` (`jahr`|`ttm`|`hochgerechnet`),
+  `umsatz_original`, `umsatz_kurs`, `umsatz_quelle`, `umsatz_hinweis`, `umsatz_geprueft_am`. Modul `pipeline/umsatz.py`
+  (deterministisch): `ezb_kurs` (EZB-Referenzkurse über `data-api.ecb.europa.eu`, `EUR = Betrag / Kurs`, Jahres- bzw.
+  Quartalsdurchschnitt, Rückfall auf den letzten Tageskurs, Cache `data/cache/ezb_kurse.json`), `normalisieren`
+  (Jahreswert, sonst Summe der vier jüngsten aufeinanderfolgenden Quartale, sonst jüngstes Quartal ×4 als „hochgerechnet“),
+  `entscheiden` (`drin`|`raus`|`unklar`; eine Grenze reicht, Umsatz älter als drei Jahre und hochgerechnete Werte unter der Grenze
+  zählen als unbekannt), `speichern`, `nachschlagen`. Kommandozeile: `python -m pipeline.umsatz erfassen --company-id <id> --json <datei>`,
+  `nachschlagen --firma "<Name>"`, `entscheiden --firma "<Name>" --mitarbeiter "<Beleg>" [--umsatz-json <datei>]` (Umsatz aus der Anzeige hat Vorrang vor dem gespeicherten Wert). Recherchiert wird nur in `firma-pruefen`
+  und `zielfirmen-sweep` (überspringen bei einem Wert, der höchstens 12 Monate alt ist); `jobsuche`, `mail-jobsuche` und
+  `headhunter-suche` rufen nur `entscheiden` auf. Bundesanzeiger, Unternehmensregister und North Data werden nicht automatisiert abgerufen.
 - **Einstellungen (Phase 49/50, P2-51):** `GET/PATCH /einstellungen` — Suchbereich, Firmengröße,
   Pläne A/B/C und KI-Modellwahl je Funktion; zusätzlich `umkreis_label`, `modell_optionen`,
   `modell_standard` in beiden Antworten, `umbenennung` in der PATCH-Antwort bei einem

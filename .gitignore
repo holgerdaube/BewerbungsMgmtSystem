@@ -45,3 +45,7 @@ _tmp_*
 
 # Spiegel der Skills für Codex, entsteht zur Laufzeit (app/ki_anbieter.py)
 .agents/
+
+# start.sh/stop.sh (App-Portal, tasks/spec_portal_start_stopp.md): Prozessnummern und Ausgaben
+.run/
+logs/

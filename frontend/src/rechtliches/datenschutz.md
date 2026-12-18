@@ -32,10 +32,6 @@ eigenen Konten** verbunden, nicht vom Herausgeber bereitgestellt:
   Sende-Codepfad** — die Software kann keine E-Mails verschicken, sie legt ausschließlich
   Entwürfe an, die der Nutzer selbst prüft und versendet.
 - **Apify** (optional) — für die automatisierte Stellensuche.
-- **Jobsuche der Bundesagentur für Arbeit** (ohne Konto) — für die Stellensuche. Die
-  Software ruft die öffentliche Suchseite arbeitsagentur.de/jobsuche ab. Übermittelt werden
-  Suchbegriff, Ort, Umkreis, Zeitraum und der Homeoffice-Filter. Technisch bedingt fällt
-  dabei die IP-Adresse des Rechners an.
 - **OpenAI** (optional) — für den Beirat-Funktionsbereich, falls konfiguriert.
 
 Für jeden dieser Dienste gelten die **Datenschutzbestimmungen des jeweiligen Anbieters**.

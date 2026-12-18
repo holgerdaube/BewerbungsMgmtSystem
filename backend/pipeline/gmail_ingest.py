@@ -17,7 +17,7 @@ Record-Schema (ein Objekt je Mail):
       "job_title": "…",                                 # existierenden Job matchen ODER neu anlegen
       "job_status": "Beworben|Absage|Interview|Angebot", # Status für gematchten/neuen Job
       "needs_reply": false,
-      "contact": {"name": "…", "email": "…", "role": "Recruiter"},
+      "contact": {"name": "…", "email": "…", "role": "Recruiter"},  # Person, auch für den Kontakt-Abgleich
       "applied_date": "…"                               # optional, für Antwortzeit
     }
 """
@@ -25,6 +25,7 @@ import datetime
 import json
 import re
 import sys
+from email.utils import getaddresses
 
 from sqlmodel import Session, select
 
@@ -100,7 +101,11 @@ def _fuzzy_find_company(session, name):
     return treffer[0] if len(treffer) == 1 else None
 
 
-def _get_or_create_company(session, cache, name, **fields):
+def _find_company(session, cache, name):
+    """Bestehende Firma zum Mail-Namen: erst exakt (ohne Groß/Klein), dann `_fuzzy_find_company`.
+    Legt NICHTS an — der Postfach-Lauf fragt vorher noch die Schwesterfirmen
+    (`_match_job_bei_schwesterfirmen`), damit keine leere Firma übrig bleibt, wenn die Mail am Ende
+    einer Stelle bei einer Schwesterfirma zugeordnet wird. Nur Treffer kommen in den Cache."""
     key = (name or "").strip().lower()
     if not key:
         return None
@@ -113,6 +118,16 @@ def _get_or_create_company(session, cache, name, **fields):
     comp = next((c for c in session.exec(select(Company)).all() if c.name.strip().lower() == key), None)
     if not comp:
         comp = _fuzzy_find_company(session, name)
+    if comp:
+        cache[key] = comp
+    return comp
+
+
+def _get_or_create_company(session, cache, name, **fields):
+    key = (name or "").strip().lower()
+    if not key:
+        return None
+    comp = _find_company(session, cache, name)
     if not comp:
         neu = Company(name=name, **{k: v for k, v in fields.items() if v})
         # `session.add(neu)` bewusst ERST im Callback (nicht davor!) — s. Docstring von
@@ -178,6 +193,45 @@ _BEWORBEN_STATI = {"Beworben", "Interview", "Angebot", "Absage", "Keine Rückmel
 _LAUFEND_STATI = {"Beworben", "Interview", "Angebot"}
 
 
+# ── Firmenname vor dem Titel (17.12.2026) ────────────────────────────────────────────────────
+# ECHTFALL: Eine Stelle kam über die Arbeitsagentur als „Konzern X Deutschland GmbH: Rolle (gn)“. Die
+# Eingangsbestätigung des Bewerbermanagements nannte „Rolle (gn)“ und die Firma nur als „Konzern X“.
+# Firma und Titel trafen nicht, und die Schwesterfirmen-Regel verglich die Rolle mit dem Vorsatz und
+# fand sie auch nicht. Der Lauf legte eine zweite Stelle an, die laufende Bewerbung bekam die Mail nicht.
+#
+# Regel: Jeder Vergleich zwischen Mail und Stelle nimmt den Titel der Stelle ohne vorangestellten
+# Firmennamen (`N.titel_ohne_firmenvorsatz`, dort auch die Messung). `N.rollen_schluessel` selbst bleibt
+# unverändert: Die Dublettenprüfung beim Einlesen teilt ihn, und für sie ist die Frage nicht gemessen.
+def _titel(job):
+    """Titel der Stelle für den Vergleich mit einer Mail, ohne vorangestellten Firmennamen."""
+    return N.titel_ohne_firmenvorsatz(job.title, job.company_name)
+
+
+def _rolle(job):
+    """`N.rollen_schluessel` der Stelle, ohne vorangestellten Firmennamen."""
+    return N.rollen_schluessel(_titel(job))
+
+
+# ── Einzige Stelle schon abgeschlossen (17.12.2026) ──────────────────────────────────────────
+# ECHTFALL (derselbe Konzern): Unter der Kurzform der Firma stand nur eine Stelle, deren Bewerbung schon
+# eine Absage hatte. Die laufende Bewerbung lag bei der Schwesterfirma. Eine Mail ohne Titel wäre an der
+# abgesagten Stelle gelandet, eine Einladung hätte sie auf „Interview“ gesetzt.
+#
+# Regel: Ohne Titel gilt die einzige Stelle der Mail-Firma nicht mehr ohne Weiteres. Ist sie abgeschlossen
+# (`_ABGESCHLOSSEN_STATI`) und hat die Firmengruppe (s. `_firmengruppe`) eine andere offene Bewerbung, ist
+# die Zuordnung offen: `_match_job` liefert None, die Stufen danach entscheiden (Firmengruppe für
+# Einladung, Rückfrage und Angebot, sonst bleibt die Mail ohne Stelle in der Inbox).
+#
+# GEMESSEN (17.12.2026, read-only gegen die laufende DB, eingehende Mails mit Firma, Betreff und Vorschau
+# ohne den Titel der Stelle, Status aus dem Verlauf zum Zeitpunkt der Mail): 151 Mails an einer Firma mit
+# genau einer Stelle. Bei 3 war diese Stelle nicht offen und in der Gruppe eine andere Bewerbung offen.
+# Zwei (Stelle auf „Absage“ und „Nicht verfügbar“) hängen heute an einer anderen Stelle, die Regel lässt
+# sie ohne Stelle statt an der falschen. Die dritte stand auf „Prüfen“, beworben hatte sich der Nutzer
+# schon, sie hängt richtig. Deshalb zählen Stellen vor der Bewerbung (Neu, Prüfen, Geparkt) nicht als
+# abgeschlossen.
+_ABGESCHLOSSEN_STATI = {"Absage", "Kein Match", "Nicht verfügbar", "Beirat abgelehnt"}
+
+
 def _zwillinge_aufloesen(kandidaten):
     """Mehrere Kandidaten → die EINE laufende Bewerbung unter Zwillingen, sonst `_MEHRDEUTIG` (P2-43).
 
@@ -199,7 +253,7 @@ def _zwillinge_aufloesen(kandidaten):
     Die Phase-61A-Regel „lieber keine Zuordnung als eine falsche“ bleibt unangetastet: Zwischen
     VERSCHIEDENEN Rollen entscheidet der Status nie (s. tasks/spec_phase61_mail_zuordnung.md,
     „Bewusste Abweichung“)."""
-    if len({N.rollen_schluessel(j.title) for j in kandidaten}) != 1:
+    if len({_rolle(j) for j in kandidaten}) != 1:
         return _MEHRDEUTIG
     beworben = [j for j in kandidaten if j.status in _BEWORBEN_STATI]
     if len(beworben) == 1 and beworben[0].status in _LAUFEND_STATI:
@@ -210,7 +264,9 @@ def _zwillinge_aufloesen(kandidaten):
 def _match_job(session, comp, title):
     """Bestehenden Job der Firma per Firma+Titel finden (exakter ct_key-Vergleich, dann
     Fuzzy-Fallback über dedup_text.titel_aehnlichkeit()). Ohne Titel: einzigen Job der Firma
-    zurückgeben (sonst None).
+    zurückgeben (sonst None), außer er ist abgeschlossen und die Firmengruppe hat eine andere offene
+    Bewerbung (s. `_ABGESCHLOSSEN_STATI`). Verglichen wird der Titel der Stelle ohne vorangestellten
+    Firmennamen (s. `_titel`).
 
     Rückgabe: Job (genau ein Kandidat) | None (kein Kandidat) | _MEHRDEUTIG (mehrere
     gleichwertige Kandidaten — s. Sentinel-Kommentar oben).
@@ -247,24 +303,308 @@ def _match_job(session, comp, title):
         return None
     if not title:
         if len(jobs) == 1:
-            return jobs[0]
+            einzige = jobs[0]
+            if einzige.status in _ABGESCHLOSSEN_STATI and _offen_in_firmengruppe(session, comp, einzige):
+                return None             # 17.12.2026, s. Block an `_ABGESCHLOSSEN_STATI`
+            return einzige
         # P2-43: sind alle Stellen der Firma Zwillinge EINER Rolle, trägt die eine laufende
         # Bewerbung die Mail. Scheitert das, bleibt es bei None (nicht _MEHRDEUTIG), damit der
         # Aufrufer den Volltext-Versuch weiter unternehmen kann.
         zwilling = _zwillinge_aufloesen(jobs)
         return None if zwilling is _MEHRDEUTIG else zwilling
     want = N.ct_key(comp.name, title)
-    exakt = [j for j in jobs if N.ct_key(j.company_name, j.title) == want]
+    exakt = [j for j in jobs if N.ct_key(j.company_name, _titel(j)) == want]
     if len(exakt) == 1:
         return exakt[0]
     if len(exakt) > 1:
         return _zwillinge_aufloesen(exakt)          # P2-43
-    fuzzy = [j for j in jobs if titel_aehnlichkeit(title, j.title) >= _TITEL_SCHWELLE]
+    fuzzy = [j for j in jobs if titel_aehnlichkeit(title, _titel(j)) >= _TITEL_SCHWELLE]
     if len(fuzzy) == 1:
         return fuzzy[0]
     if len(fuzzy) > 1:
         return _zwillinge_aufloesen(fuzzy)          # P2-43
     return None
+
+
+# ── Schwesterfirmen (20.11.2026) ─────────────────────────────────────────────────────────────
+# ECHTFALL: Ein Konzern schreibt dieselbe Stelle unter zwei Gesellschaften aus („Konzern X
+# Deutschland SE“ bei der Arbeitsagentur, „Konzern X Europe“ auf LinkedIn). Die Mails seines
+# Bewerbermanagements nennen nur „Konzern X“. Diesen Namen kannte das BMS von einer früheren Mail als
+# eigene Firma, dort lag die Stelle nicht, also legte der Lauf eine dritte Stelle an — mit
+# Eingangsbestätigung, Einladung und Kontakt, während die echte Bewerbung auf „Beworben“ stehen blieb.
+#
+# Regel: Findet `_match_job` bei der Mail-Firma nichts, zählen die Schwesterfirmen. Das sind Firmen,
+# deren bereinigter Name (`N.firma_woerter`) mit dem Mail-Namen BEGINNT oder umgekehrt. Dort zählt nur
+# eine Stelle derselben Rolle (`N.rollen_schluessel`, kein Fuzzy-Titel), deren Bewerbung läuft
+# (Beworben/Interview/Angebot). Genau eine → Treffer, mehrere → `_MEHRDEUTIG` (die Mail bleibt ohne
+# Stelle, es entsteht keine weitere), keine → wie bisher.
+#
+# GEMESSEN (20.11.2026, read-only gegen die laufende DB, 797 Firmen, 46 vom Postfach angelegte Stellen):
+#   - Stamm als ANFANG des Namens: 101 Schwesterpaare, davon 81 neu (20 haben schon heute denselben
+#     `firma_key`). Durchgesehen: Konzerngesellschaften, Schreibweisen mit Zusatz in Klammern und
+#     Vermittler mit Mandatszusatz („Vermittler X (Klient vertraulich)“) — kein Paar verschiedener
+#     Arbeitgeber.
+#   - Stamm IRGENDWO im Namen (wie `_fuzzy_find_company`) ergab 120 Paare, darunter verschiedene
+#     Arbeitgeber über Gattungswörter wie „Consultants“, „Software“ oder „Unbekannt“. Deshalb der Anfang.
+#   - 14 der 46 Postfach-Stellen hatten eine Schwesterstelle derselben Rolle. Mit dem Status, den die
+#     Schwesterstelle zum Zeitpunkt der Mail hatte (aus dem Verlauf rekonstruiert), hätte die Regel
+#     12 davon der laufenden Bewerbung zugeordnet. In den 2 übrigen Fällen war die Schwesterstelle
+#     noch nicht angelegt oder stand auf „Kein Match“, dort bleibt es beim alten Verhalten.
+#
+# KURZNAMEN (10.12.2026): Ein Bewerbermanagement nannte die Firma nur mit ihrem Kürzel aus zwei
+# Zeichen („X9“ statt „X9. Beispielberatung GmbH“). Die Schwelle von 3 Zeichen für ein einzelnes Wort
+# (aus `_fuzzy_find_company`) ließ das Kürzel nicht als Stamm zu: Die Absage landete an einer neuen
+# Stelle, die laufende Bewerbung blieb auf „Interview“. Hier reichen deshalb 2 Zeichen, ein einzelnes
+# Zeichen trägt weiter nie. Das ist vertretbar, weil hier anders als in `_fuzzy_find_company` zusätzlich
+# Rolle und laufende Bewerbung passen müssen. GEMESSEN (10.12.2026, 4 Firmen mit einem Namen aus einem
+# Wort mit 2 Zeichen): 2 neue Schwesterpaare, beide Kurzform und Vollname desselben Unternehmens, kein
+# Fehlpaar.
+#
+# Warum nur laufende Bewerbungen: Ein abgeschlossener Vorgänger (Absage) darf eine neue Bewerbung auf
+# dieselbe Rolle bei einer anderen Gesellschaft nicht schlucken (dieselbe Überlegung wie in
+# `_zwillinge_aufloesen`). Und eine Stelle, auf die sich der Nutzer nie beworben hat, ist kein Beleg dafür,
+# dass die Mail sie meint.
+def _ist_namensstamm(a, b) -> bool:
+    """Beginnt die längere Wortliste mit der kürzeren? Ein einzelnes Wort unter 2 Zeichen trägt
+    nie (Kurznamen, s. Block oben; `_fuzzy_find_company` bleibt bei 3)."""
+    kurz, lang = (a, b) if len(a) <= len(b) else (b, a)
+    if not kurz or (len(kurz) < 2 and len(kurz[0]) < 2):
+        return False
+    return lang[:len(kurz)] == kurz
+
+
+def _firmen_woerter(name) -> list:
+    """Bereinigte Namenswörter, Rückfall auf die rohen Wörter (Name nur aus Zusätzen)."""
+    return N.firma_woerter(name) or _words(name)
+
+
+def _match_job_bei_schwesterfirmen(session, name, comp, title):
+    """Laufende Bewerbung derselben Rolle bei einer Schwesterfirma (s. Block oben).
+
+    `name` ist der Firmenname aus der Mail, `comp` die schon geprüfte Firma (oder None), sie
+    wird übersprungen. Rückgabe wie `_match_job`: Job | None | `_MEHRDEUTIG`."""
+    rolle = N.rollen_schluessel(title) if title else ""
+    stamm = _firmen_woerter(name)
+    if not rolle or not stamm:
+        return None
+    schwestern = [c.id for c in session.exec(select(Company)).all()
+                  if (comp is None or c.id != comp.id) and _ist_namensstamm(stamm, _firmen_woerter(c.name))]
+    if not schwestern:
+        return None
+    jobs = session.exec(select(Job).where(
+        Job.company_id.in_(schwestern), Job.deleted_at.is_(None), Job.status.in_(_LAUFEND_STATI),
+    )).all()
+    treffer = [j for j in jobs if _rolle(j) == rolle]
+    if len(treffer) == 1:
+        return treffer[0]
+    return _MEHRDEUTIG if treffer else None
+
+
+# ── Frühere Kontakte (10.12.2026) ────────────────────────────────────────────────────────────
+# ECHTFALL: Einladung und Absage kamen von der Recruiterin über ein Bewerbermanagement mit
+# Sammeladresse, die Firma nur als Kürzel genannt. Die Recruiterin stand mit Namen als Kontakt an der
+# laufenden Bewerbung (aus dem Gespräch nachgetragen), der Lauf legte trotzdem eine neue Stelle an.
+#
+# Regel: Bleibt die Mail nach Firma, Titel und Schwesterfirmen ohne Stelle, zählt die Person auf der
+# Gegenseite (Absender eingehender, Empfänger ausgehender Mails, dazu `contact` aus dem Record). Sie
+# passt zu einem Kontakt über den Namen (Umlaute, Akzente, Reihenfolge und Zusätze in Klammern egal)
+# oder über eine persönliche Adresse. Sammeladressen von Bewerbermanagements und Portalen zählen nie,
+# sie teilen sich viele Firmen. Kandidaten sind die laufenden Bewerbungen (Beworben/Interview/Angebot)
+# bei allen Firmen, an denen die Person als Kontakt steht. Nennt die Mail einen Titel, muss die Rolle
+# gleich sein (`N.rollen_schluessel`). Genau eine Stelle → Treffer. Mehrere oder keine → wie bisher, die
+# Regel ordnet nur zu und verhindert nichts. Hat die Mail-Firma selbst eine laufende Bewerbung, greift
+# die Regel nicht: Dann ist es deren Post, auch wenn die Person woanders als Kontakt steht.
+#
+# GEMESSEN (10.12.2026, read-only gegen die laufende DB, 760 Mails, 323 Kontakte, Kontakte nur, wenn sie
+# vor der Mail angelegt waren, Status der Stellen aus dem Verlauf zum Zeitpunkt der Mail): 62 Mails wie
+# heute zugeordnet, 3 heute ohne Stelle richtig zugeordnet, 20 mehrdeutig (Personalberater und Recruiter
+# mit mehreren Stellen, dort bleibt es beim alten Verhalten). 5 Mails hätten eine andere Stelle getroffen:
+# Bei allen nannte die Mail einen Titel einer anderen Rolle, oder Firma und Titel passten schon vorher.
+# Die Rollenprüfung und die Reihenfolge (Regel erst nach `_match_job`) fangen alle 5 ab.
+_NAME_ZUSATZ = re.compile(r"\(.*?\)|\[.*?\]")
+_NAME_TITEL = {"dr", "prof", "dipl", "ing", "mag", "herr", "frau", "mr", "mrs", "ms"}
+# Wörter, die einen Absendernamen als Funktionspostfach statt als Person ausweisen.
+_NAME_GENERISCH = {
+    "team", "recruiting", "recruitment", "recruiter", "hr", "talent", "talents", "jobs", "job", "karriere",
+    "career", "careers", "noreply", "reply", "no", "notification", "notifications", "linkedin", "xing",
+    "indeed", "stepstone", "bewerbermanagement", "bewerbung", "bewerbungen", "personal", "people",
+    "service", "support", "info", "gmbh", "ag", "se", "kg", "mbh", "group", "acquisition", "human",
+    "resources", "hiring", "application", "applications", "the", "de", "alerts", "mail", "system",
+    "angegeben", "nicht", "unbekannt", "unknown",
+}
+_UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
+# Lokalteile von Funktionspostfächern (Teilstring) und einzelne Wörter davon.
+_ADRESSE_GENERISCH_TEIL = ("noreply", "no-reply", "no_reply", "donotreply", "do-not-reply", "do_not_reply",
+                           "notification", "recruit", "career", "karriere", "talent", "bewerb", "mailer")
+_ADRESSE_GENERISCH_WORT = {"hr", "jobs", "job", "info", "team", "apply", "application", "applications",
+                           "system", "alert", "alerts", "kontakt", "contact", "office", "service", "hello",
+                           "hallo", "post", "mail", "personal", "people"}
+# Bewerbermanagements und Portale: Adressen dort sind geteilte Postfächer, keine Personen. Verglichen
+# wird die Domain selbst und ihre Subdomains („msg.join.com“), kein Teilstring („clever.com“ ≠ „lever.co“).
+_ADRESSE_SAMMELDOMAIN = {
+    "join.com", "bamboohr.com", "personio.de", "personio.com", "workday.com", "myworkday.com",
+    "greenhouse.io", "greenhouse-mail.io", "lever.co", "smartrecruiters.com", "softgarden.io", "softgarden.de",
+    "successfactors.com", "successfactors.eu", "recruitee.com", "teamtailor.com", "teamtailor-mail.com",
+    "workable.com", "workablemail.com", "ashbyhq.com", "icims.com", "taleo.net", "dvinci.de",
+    "dvinci-easy.com", "rexx-systems.com", "onlyfy.jobs", "concludis.de", "umantis.com", "beesite.de",
+    "linkedin.com", "xing.com", "indeed.com", "stepstone.de", "stepstone.com", "glassdoor.com",
+}
+
+
+def _personen_schluessel(name):
+    """Vergleichsschlüssel eines Personennamens, unabhängig von Umlautschreibung, Akzenten,
+    Reihenfolge („Nachname, Vorname“) und Zusätzen in Klammern. None, wenn der Name nicht nach einer
+    Person aussieht (weniger als zwei Wörter, Funktionswörter wie „Recruiting Team“)."""
+    text = _NAME_ZUSATZ.sub(" ", (name or "").lower()).translate(_UMLAUTE)
+    woerter = [w for w in re.findall(r"[a-z]+", N._ohne_akzente(text)) if w not in _NAME_TITEL]
+    if len(woerter) < 2 or any(len(w) < 2 or w in _NAME_GENERISCH for w in woerter):
+        return None
+    return tuple(sorted(woerter))
+
+
+def _persoenliche_adresse(adresse):
+    """Die Adresse in Kleinbuchstaben, wenn sie zu einer Person gehört, sonst None."""
+    adresse = (adresse or "").strip().lower()
+    lokal, _, domain = adresse.partition("@")
+    if not lokal or not domain:
+        return None
+    teile = domain.split(".")
+    if any(".".join(teile[i:]) in _ADRESSE_SAMMELDOMAIN for i in range(len(teile) - 1)):
+        return None
+    if any(t in lokal for t in _ADRESSE_GENERISCH_TEIL):
+        return None
+    if any(w in _ADRESSE_GENERISCH_WORT for w in re.split(r"[._+\-]", lokal)):
+        return None
+    return adresse
+
+
+def _gegenseite(rec):
+    """Namens-Schlüssel und persönliche Adressen der Person auf der anderen Seite der Mail."""
+    feld = rec.get("to_addr") if rec.get("direction") == "outgoing" else rec.get("from_addr")
+    paare = getaddresses([feld or ""])
+    kontakt = rec.get("contact") or {}
+    paare.append((kontakt.get("name") or "", kontakt.get("email") or ""))
+    namen = {_personen_schluessel(n) for n, _ in paare} - {None}
+    adressen = {_persoenliche_adresse(a) for _, a in paare} - {None}
+    return namen, adressen
+
+
+def _match_job_ueber_kontakt(session, rec, comp):
+    """Laufende Bewerbung über einen früheren Kontakt (s. Block oben). Rückgabe: Job oder None,
+    nie `_MEHRDEUTIG` — die Regel ergänzt die Zuordnung und blockiert nichts."""
+    laufend = (Job.deleted_at.is_(None), Job.status.in_(_LAUFEND_STATI))
+    if comp is not None and session.exec(select(Job.id).where(Job.company_id == comp.id, *laufend)).first():
+        return None
+    namen, adressen = _gegenseite(rec)
+    if not namen and not adressen:
+        return None
+    firmen = {k.company_id for k in session.exec(select(Contact)).all()
+              if k.company_id and (_personen_schluessel(k.name) in namen
+                                   or _persoenliche_adresse(k.email) in adressen)}
+    if not firmen:
+        return None
+    jobs = session.exec(select(Job).where(Job.company_id.in_(firmen), *laufend)).all()
+    if rec.get("job_title"):
+        rolle = N.rollen_schluessel(rec["job_title"])
+        jobs = [j for j in jobs if rolle and _rolle(j) == rolle]
+    return jobs[0] if len(jobs) == 1 else None
+
+
+# ── Mail-Verlauf (10.12.2026) ───────────────────────────────────────────────────────────────
+# ECHTFALL: Auf die Absage antwortete der Nutzer im selben Gmail-Thread. Die Absage war über die
+# Schwesterfirma zugeordnet, damit stand die Bewerbung auf „Absage“. Schwesterfirmen und Kontakte zählen
+# aber nur laufende Bewerbungen, die Antwort hätte ihre Stelle nicht mehr gefunden.
+#
+# Regel: Bleibt die Mail ohne Stelle und hängen die übrigen Mails ihres Threads an genau einer (nicht
+# gelöschten) Stelle, gehört sie dorthin, egal in welchem Status. Das gilt nur für Gespräche: Die Mail
+# selbst oder eine frühere im Thread ist ausgehend. Portale bündeln gleichlautende Benachrichtigungen
+# („your application was sent to X“) auch über zwei Bewerbungen hinweg in einem Thread, Gespräche nicht.
+# Nennt die Mail einen Titel, muss die Rolle gleich sein.
+#
+# GEMESSEN (10.12.2026, read-only, 63 Threads mit mehreren Mails): Nur ein Thread hing an zwei Stellen,
+# beides Einträge derselben Rolle. Mit der Regel 75 Mails wie heute, 2 heute ohne Stelle richtig
+# zugeordnet, keine andere Stelle. 20 Mails aus reinen Benachrichtigungs-Threads fallen nicht darunter.
+def _match_job_im_verlauf(session, rec):
+    """Stelle aus dem Gmail-Thread der Mail (s. Block oben). Rückgabe: Job oder None."""
+    thread = rec.get("gmail_thread_id")
+    if not thread:
+        return None
+    frueher = session.exec(select(Email).where(Email.gmail_thread_id == thread)).all()
+    if rec.get("direction") != "outgoing" and not any(e.direction == "outgoing" for e in frueher):
+        return None
+    jobs = [j for j in (session.get(Job, i) for i in {e.job_id for e in frueher if e.job_id})
+            if j is not None and j.deleted_at is None]
+    if rec.get("job_title"):
+        rolle = N.rollen_schluessel(rec["job_title"])
+        jobs = [j for j in jobs if rolle and _rolle(j) == rolle]
+    return jobs[0] if len(jobs) == 1 else None
+
+
+# ── Firmengruppe ohne Rollentitel (14.12.2026) ──────────────────────────────────────────────
+# ECHTFALL: Einladung und Terminbestätigung eines Konzerns nannten die Gesellschaft („Konzern Region“)
+# und keine Rolle. Den Konzern kannte das BMS unter mehreren Schreibweisen, drei passten gleich gut,
+# `_fuzzy_find_company` legte deshalb eine weitere Firma an. Die Schwesterfirmen-Regel braucht einen
+# Titel, Kontakt und Gmail-Thread waren neu. Die Einladung blieb ohne Stelle, obwohl der Nutzer bei
+# dem Konzern genau eine offene Bewerbung hatte.
+#
+# Regel: Nennt eine Einladung, Rückfrage oder ein Angebot keinen Titel und finden die Stufen davor
+# nichts, zählt die Firmengruppe: die Mail-Firma und alle Firmen, deren bereinigter Name mit dem
+# Mail-Namen beginnt oder umgekehrt (wie bei den Schwesterfirmen). Hat dort genau eine Stelle eine
+# offene Bewerbung (Beworben, Interview, Angebot oder Keine Rückmeldung), gehört die Mail dorthin.
+# Mehrere oder keine → wie bisher, der Volltext-Versuch folgt.
+#
+# „Keine Rückmeldung“ zählt mit, anders als bei Schwesterfirmen und Kontakten: Eine Einladung nach
+# langer Funkstille ist der typische Fall, und ohne diese Bewerbungen wäre eine zweite offene
+# Bewerbung bei derselben Firma für die Regel unsichtbar (s. Messung: zwei Einladungen eines Konzerns
+# hätten sonst die falsche Stelle getroffen).
+#
+# Eingangsbestätigungen und Absagen bewusst NICHT: Eine Eingangsbestätigung ohne Titel gehört meist zu
+# einer neuen Bewerbung, die noch nicht als Stelle im BMS steht. Eine Absage an der falschen Stelle
+# setzte eine laufende Bewerbung still auf „Absage“. Beide bleiben ohne Stelle in der Inbox, wenn
+# Kontakt, Verlauf und Volltext nichts finden.
+#
+# GEMESSEN (14.12.2026, read-only gegen die laufende DB, eingehende Mails mit Firma, Status der Stellen
+# aus dem Verlauf zum Zeitpunkt der Mail, nur Mails, deren Betreff und Vorschau den Titel der Stelle nicht
+# nennen):
+#   - Einladung, Rückfrage, Angebot: 43 Mails an derselben Stelle wie heute, 4 heute ohne Stelle jetzt
+#     zugeordnet (Durchsicht: jeweils die einzige offene Bewerbung der Firma), 0 an einer anderen Stelle,
+#     27 mehrere offene Bewerbungen (bleiben wie bisher).
+#   - Zum Vergleich Eingangsbestätigung: 5 an einer anderen Stelle, alle neue Bewerbungen. Absage: 3 an
+#     einer anderen Stelle, davon eine Absage zu einer neuen Bewerbung an einer laufenden. Deshalb raus.
+_OFFEN_STATI = _LAUFEND_STATI | {"Keine Rückmeldung"}
+_GRUPPE_OHNE_TITEL_KATEGORIEN = {"Einladung", "Rückfrage", "Angebot"}
+
+
+def _firmengruppe(session, name, comp):
+    """IDs der Firmengruppe: die Mail-Firma `comp` und alle Firmen, deren bereinigter Name mit `name`
+    beginnt oder umgekehrt (wie bei den Schwesterfirmen)."""
+    stamm = _firmen_woerter(name) if name else []
+    gruppe = {c.id for c in session.exec(select(Company)).all()
+              if stamm and _ist_namensstamm(stamm, _firmen_woerter(c.name))}
+    if comp is not None:
+        gruppe.add(comp.id)
+    return gruppe
+
+
+def _offen_in_firmengruppe(session, comp, ausser):
+    """Hat die Firmengruppe von `comp` eine offene Bewerbung außer `ausser`? (s. `_ABGESCHLOSSEN_STATI`)"""
+    gruppe = _firmengruppe(session, comp.name, comp)
+    return session.exec(select(Job.id).where(
+        Job.company_id.in_(gruppe), Job.id != ausser.id, Job.deleted_at.is_(None),
+        Job.status.in_(_OFFEN_STATI),
+    )).first() is not None
+
+
+def _match_job_in_firmengruppe(session, name, comp):
+    """Die eine offene Bewerbung der Firmengruppe (s. Block oben). Rückgabe: Job oder None, nie
+    `_MEHRDEUTIG` — die Regel ergänzt die Zuordnung und blockiert nichts."""
+    gruppe = _firmengruppe(session, name, comp)
+    if not gruppe:
+        return None
+    jobs = session.exec(select(Job).where(
+        Job.company_id.in_(gruppe), Job.deleted_at.is_(None), Job.status.in_(_OFFEN_STATI),
+    )).all()
+    return jobs[0] if len(jobs) == 1 else None
 
 
 # Mindestlaenge eines Jobtitels, damit er im Volltext gesucht werden darf. Kurze Titel wie
@@ -329,7 +669,7 @@ def _match_job_im_volltext(session, comp, gmail_message_id):
         return None
     flach_text = _flach(text)
     treffer = [j for j in jobs
-               if len(_flach(j.title)) >= _VOLLTEXT_MIN_TITEL and _flach(j.title) in flach_text]
+               if len(_flach(_titel(j))) >= _VOLLTEXT_MIN_TITEL and _flach(_titel(j)) in flach_text]
     if len(treffer) == 1:
         return treffer[0]
     if len(treffer) > 1:
@@ -557,7 +897,7 @@ def ingest_emails(records, run_type="email_check"):
                     k = comp.name.lower()
                     applied_at[k] = min(applied_at.get(k, dt), dt)
 
-        new_emails = dup = responses = mehrdeutig = spaete_absagen = 0
+        new_emails = dup = responses = mehrdeutig = spaete_absagen = geloeschte_stelle = kontakt_treffer = verlauf_treffer = gruppe_treffer = 0
         beworben_je_job = beworben_am_je_job(s)      # P2-48: Bewerbungszeitpunkt je Stelle
         for rec in records:
             mid = rec.get("gmail_message_id")
@@ -568,12 +908,7 @@ def ingest_emails(records, run_type="email_check"):
                 seen_mid.add(mid)
 
             company = (rec.get("company") or "").strip()
-            comp = _get_or_create_company(s, cache, company) if company else None
-            # Anker-Schlüssel = die AUFGELÖSTE (kanonische) Firma, nicht der rohe Mail-Name —
-            # sonst verfehlt die Antwortzeit-Berechnung den aus bestehenden Bewerbungen
-            # vorbelegten Anker (Zeile ~131 oben), sobald eine Mail eine abweichende
-            # Schreibweise nutzt (derselbe Fall wie oben, 22.07.2026).
-            ck = comp.name.lower() if comp else (company.lower() if company else None)
+            comp = _find_company(s, cache, company) if company else None
             rec_dt = _parse_dt(rec.get("received_at"))
             direction = rec.get("direction") or "incoming"
             category = rec.get("category") or "Sonstige"
@@ -585,6 +920,46 @@ def ingest_emails(records, run_type="email_check"):
             # Job wäre schlicht falsch. Die Mail bleibt firmenbezogen ohne Stelle (bestehender
             # „Ohne Stelle"-Pfad unten, job=None) und wird separat gezählt.
             match = _match_job(s, comp, rec.get("job_title")) if comp else None
+            # Schwesterfirmen (20.11.2026, s. `_match_job_bei_schwesterfirmen`): erst wenn die
+            # Mail-Firma selbst keinen Kandidaten hat. Ein Treffer bringt seine Firma mit — Mail,
+            # Kontakt und Antwortzeit-Anker gehören zur Firma der Stelle, wie beim Zuordnen von Hand.
+            if match is None and company and rec.get("job_title"):
+                schwester = _match_job_bei_schwesterfirmen(s, company, comp, rec["job_title"])
+                if schwester is not None and schwester is not _MEHRDEUTIG:
+                    comp = s.get(Company, schwester.company_id) or comp
+                match = schwester
+            # Frühere Kontakte (10.12.2026, s. `_match_job_ueber_kontakt`): erst wenn Firma, Titel und
+            # Schwesterfirmen keinen Kandidaten liefern. Wie dort bringt der Treffer seine Firma mit.
+            if match is None:
+                ueber_kontakt = _match_job_ueber_kontakt(s, rec, comp)
+                if ueber_kontakt is not None:
+                    comp = s.get(Company, ueber_kontakt.company_id) or comp
+                    match = ueber_kontakt
+                    kontakt_treffer += 1
+            # Mail-Verlauf (10.12.2026, s. `_match_job_im_verlauf`): als letzte Stufe, auch für Stellen,
+            # deren Bewerbung schon abgeschlossen ist.
+            if match is None:
+                im_verlauf = _match_job_im_verlauf(s, rec)
+                if im_verlauf is not None:
+                    comp = s.get(Company, im_verlauf.company_id) or comp
+                    match = im_verlauf
+                    verlauf_treffer += 1
+            # Firmengruppe ohne Rollentitel (14.12.2026, s. `_match_job_in_firmengruppe`): nur für
+            # Einladung, Rückfrage und Angebot, und vor dem Anlegen der Firma, damit keine leere übrig bleibt.
+            if (match is None and not rec.get("job_title") and category in _GRUPPE_OHNE_TITEL_KATEGORIEN
+                    and (company or comp is not None)):
+                in_gruppe = _match_job_in_firmengruppe(s, company, comp)
+                if in_gruppe is not None:
+                    comp = s.get(Company, in_gruppe.company_id) or comp
+                    match = in_gruppe
+                    gruppe_treffer += 1
+            if comp is None and company:
+                comp = _get_or_create_company(s, cache, company)
+            # Anker-Schlüssel = die AUFGELÖSTE (kanonische) Firma, nicht der rohe Mail-Name —
+            # sonst verfehlt die Antwortzeit-Berechnung den aus bestehenden Bewerbungen
+            # vorbelegten Anker (Zeile ~131 oben), sobald eine Mail eine abweichende
+            # Schreibweise nutzt (derselbe Fall wie oben, 22.07.2026).
+            ck = comp.name.lower() if comp else (company.lower() if company else None)
             # Zweiter Anlauf ueber den Mailtext, wenn der Lauf keinen Titel liefern konnte
             # (s. `_match_job_im_volltext`). Nur bei statusveraendernden Kategorien — fuer
             # Rauschen lohnt der Netzwerkaufruf nicht — und nur, wenn wirklich kein Titel
@@ -625,10 +1000,20 @@ def ingest_emails(records, run_type="email_check"):
                     # Treffer erkannt hat — die Mail trotzdem dem tatsächlichen Besitzer des
                     # Schlüssels zuordnen statt sie mit einem 500er abzubrechen oder eine echte
                     # zweite Dublette anzulegen.
-                    job = s.exec(select(Job).where(Job.dedup_key == dk)).first()
-                    if job and rec.get("job_status"):
-                        job.status = rec["job_status"]
-                        s.add(job)
+                    # Gehört der Schlüssel einer GELÖSCHTEN Stelle (20.11.2026), bleibt die Mail
+                    # ohne Stelle: Wie in `_match_job` (Punkt 1) belebt eine Mail keinen Tombstone
+                    # wieder. Vorher landete sie dort samt Statuswechsel und neuer Bewerbung und war
+                    # in der Oberfläche unsichtbar (Echtfall: eine Einladung an einer Stelle, die
+                    # zuvor in eine andere zusammengeführt worden war). In der Inbox „Ohne Stelle“
+                    # ordnet der Nutzer sie zu.
+                    besitzer = s.exec(select(Job).where(Job.dedup_key == dk)).first()
+                    if besitzer is not None and besitzer.deleted_at is not None:
+                        geloeschte_stelle += 1
+                    else:
+                        job = besitzer
+                        if job and rec.get("job_status"):
+                            job.status = rec["job_status"]
+                            s.add(job)
             elif job and rec.get("job_status"):
                 job.status = rec["job_status"]
                 s.add(job)
@@ -694,11 +1079,21 @@ def ingest_emails(records, run_type="email_check"):
         run.finished_at = datetime.datetime.utcnow()
         run.summary = (f"{new_emails} Mails neu · {dup} Dubletten · {responses} Antworten mit Zeit · "
                        f"{mehrdeutig} mehrdeutig (ohne Stelle)"
-                       + (f" · {spaete_absagen} späte Absage(n) am Volltext erkannt" if spaete_absagen else ""))
+                       + (f" · {spaete_absagen} späte Absage(n) am Volltext erkannt" if spaete_absagen else "")
+                       + (f" · {geloeschte_stelle} zu gelöschter Stelle (ohne Stelle)"
+                          if geloeschte_stelle else "")
+                       + (f" · {kontakt_treffer} über frühere Kontakte zugeordnet" if kontakt_treffer else "")
+                       + (f" · {verlauf_treffer} über den Mail-Verlauf zugeordnet" if verlauf_treffer else "")
+                       + (f" · {gruppe_treffer} ohne Titel über die Firmengruppe zugeordnet"
+                          if gruppe_treffer else ""))
         s.add(run)
         s.commit()
         return {"new": new_emails, "dup": dup, "responses": responses, "mehrdeutig": mehrdeutig,
                 "spaete_absagen": spaete_absagen,          # P2-48
+                "geloeschte_stelle": geloeschte_stelle,    # 20.11.2026, Mail bleibt ohne Stelle
+                "ueber_kontakt": kontakt_treffer,           # 10.12.2026, über frühere Kontakte
+                "im_verlauf": verlauf_treffer,              # 10.12.2026, über den Gmail-Thread
+                "in_firmengruppe": gruppe_treffer,          # 14.12.2026, ohne Titel, eine offene Bewerbung
                 "total": len(records), "run_id": run.id}
 
 

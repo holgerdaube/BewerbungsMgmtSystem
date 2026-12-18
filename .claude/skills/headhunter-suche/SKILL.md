@@ -43,9 +43,16 @@ Die 15 Headhunter sind unabhängig voneinander — bearbeite sie gebündelt stat
 **Welle 2 — neu gefundene Mandats-URLs:**
 - Die in Welle 1 bei den Headhuntern ohne Cache neu gefundenen Mandatsübersichten gebündelt per
   WebFetch laden (wieder in Gruppen von 3–5). Mandatsliste je Headhunter gegen Titel-Profile/harte
-  Grenzen filtern (inkl. Mindest-Firmengröße `min_mitarbeiter`, Beleg-Regel s. Schritt 5b — bei
+  Grenzen filtern (inkl. Mindest-Firmengröße `min_mitarbeiter` und `min_umsatz_mio_eur`, Größen-Regel s. Schritt 5b — bei
   vertraulichen Mandaten meist ohnehin unbekannt, dann durchlassen wie in der Beleg-Regel
-  vorgesehen). Lässt sich eine Region oder Grenze nicht sicher prüfen, bleibt das Mandat mit Hinweis im
+  vorgesehen; Umsatz nur aus der Mandatsbeschreibung oder dem gespeicherten Firmenwert, keine eigene Umsatzrecherche).
+  Ist `min_umsatz_mio_eur` > 0 und der Klient genannt, die Entscheidung per
+  `cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz entscheiden --firma "<Klient>" --mitarbeiter "<Beleg>"` holen
+  (`raus` → ablehnen mit Beleg, ZU_KLEIN; `drin` → durchlassen; `unklar` → durchlassen, `source_note` „Firmengröße unklar (<Belege>)“).
+  Nennt die Mandatsbeschreibung einen Umsatz mit Geschäftsjahr, diesen als JSON wie bei `erfassen` (`{"angaben": [ … ]}`,
+  Quelle nicht nötig) mit dem Write-Werkzeug nach `data/tmp/umsatz_anzeige_<Nr>.json` schreiben und
+  `--umsatz-json ../data/tmp/umsatz_anzeige_<Nr>.json` anhängen; sonst gilt der gespeicherte Firmenwert.
+  Eine Grenze reicht: raus nur, wenn JEDE gesetzte Grenze mit einer belegten Zahl verfehlt wird. Lässt sich eine Region oder Grenze nicht sicher prüfen, bleibt das Mandat mit Hinweis im
   `source_note` und im Bericht — kein Abbruch (`scoring_rubrik.md`, „Harte Grenzen und Score“). **Headhunter-Seiten listen Mandate oft OHNE Klientennamen** — das ist normal, kein
   Fehler.
 - Alle neu gefundenen `karriere_url`-Werte **gesammelt in EINEM Python-Heredoc** zurückschreiben

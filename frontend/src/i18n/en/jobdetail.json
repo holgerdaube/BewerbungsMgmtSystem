@@ -61,7 +61,8 @@
     "karriere_url_fehler": "Careers page: URL must start with http(s)://.",
     "url_geaendert": "URL changed – the verification badge will be reset.",
     "fehler_teilweise": "Job fields saved – situation not saved: {{fehler}}",
-    "stelle_loeschen": "🗑 Delete job"
+    "stelle_loeschen": "🗑 Delete job",
+    "umsatz": "Revenue"
   },
   "notizen": {
     "titel": "Notes & history ({{anzahl}})",

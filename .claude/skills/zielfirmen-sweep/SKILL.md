@@ -82,9 +82,28 @@ geschweiften Klammern und keine Inline-Dicts im Heredoc — die Freigabepruefung
 
 **Filter vor Welle 3 (gilt für ALLE 12 Firmen, egal aus welcher Welle ihre Rollenliste kam):**
 Gegen Titel-Profile (`suchprofile.yaml`) und harte Grenzen filtern, inkl. Mindest-Firmengröße
-`min_mitarbeiter` (Beleg-Regel s. Schritt 4b) — nur relevante Kandidaten weiterverfolgen. Lässt sich eine
+`min_mitarbeiter` und `min_umsatz_mio_eur` (Größen-Regel s. Schritt 4b) — nur relevante Kandidaten weiterverfolgen. Lässt sich eine
 Region oder Grenze nicht sicher prüfen, bleibt der Kandidat mit Hinweis im `source_note` und im Bericht —
 kein Abbruch (`scoring_rubrik.md`, „Harte Grenzen und Score“).
+
+**Schritt 3a — Umsatz je Firma (nur wenn `min_umsatz_mio_eur` > 0 im Auftrag steht):**
+Je geprüfter Firma `cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz nachschlagen --firma "<Name>"`. Steht ein
+Umsatz mit `umsatz_geprueft_am` jünger als 12 Monate da, überspringen. Sonst höchstens **drei Abrufe** je Firma,
+Quellen in dieser Reihenfolge: (1) Geschäftsbericht/Jahres- oder Quartalsmitteilung auf der Investor-Relations-Seite,
+(2) eigene Angaben der Firma mit Jahreszahl („Über uns“, Pressemitteilung, Karriereseite), (3) Wikipedia-Infobox nur mit
+Geschäftsjahr (WebFetch genügt), (4) Wirtschaftspresse/Ranglisten mit Jahresangabe.
+**Nicht automatisiert abrufen:** Bundesanzeiger, Unternehmensregister, North Data und Schätzportale (Zoominfo, Growjo,
+Crunchbase-Schätzwerte). Ein Wert zählt nur mit Geschäftsjahr/Quartal und Quellen-URL; nennt die Quelle den Konzern, gilt der
+Konzernumsatz mit `"hinweis": "Konzern"`. Abweichendes Geschäftsjahr: als `zeitraum` das Kalenderjahr mit dem größten Teil
+des Geschäftsjahrs (Ende bis 30.06. → Vorjahr, z. B. Geschäftsjahr 2026 bis 31.01.2026 → `2025`), Quartale nach dem
+Kalenderquartal ihres Endes. Fremdwährung und Quartale rechnet das Modul um, NIE im Kopf. JSON mit dem
+Write-Werkzeug nach `data/tmp/umsatz_<company_id>.json` schreiben (`{"angaben": [{"betrag": 1.2, "einheit": "Mrd", "waehrung": "USD",
+"zeitraum": "2025"}], "quelle": "<url>", "hinweis": "Konzern"}`; `hinweis` nur falls zutreffend; bei Quartalen je Quartal eine
+Angabe, `zeitraum` z. B. `Q3/2025`), dann (keine `$`-Zeichen und keine geschweiften Klammern in Bash-Heredocs):
+```sh
+cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz erfassen --company-id <company_id> --json ../data/tmp/umsatz_<company_id>.json
+```
+Nichts Belegtes gefunden: nichts speichern, im Bericht „Umsatz nicht belegt“ vermerken.
 
 **Welle 3 — Einzelanzeigen:**
 - Über alle Firmen hinweg die erkennbar passenden Kandidaten aus den in Welle 1/2 gelisteten
@@ -125,11 +144,17 @@ erzwingt es technisch: Records ohne belegten `verifikation`-Block werden verworf
    > LOGIN_WALL → NUR bei herkunft apify/mail-alert als QUELLE_VERTRAUT durchlassen, bei websearch
    > ablehnen (potenziell halluziniert). Für JEDEN durchgelassenen Record: beleg = wörtliches Zitat oder
    > konkreter Nachweis. Im Zweifel: ablehnen.
-   > **Firmengröße (Phase 34, Beleg-Regel):** Lies beim Live-Check die Firmengröße mit (Karriereseite/
-   > Impressum/„Über uns" o. ä.); belegt < <min_mitarbeiter> Mitarbeiter → ablehnen mit Beleg (Grund ZU_KLEIN);
-   > unbekannt/nicht genannt → durchlassen, aber `source_note` um „Firmengröße unklar" ergänzen —
-   > kein erfundener Punktabzug, keine eigene Zusatzrecherche nur für die Größe."
-   (`<min_mitarbeiter>` im Auftrag durch den Wert aus `suchprofile.yaml` ersetzen, Standard 100.)
+   > **Firmengröße (Phase 34, Beleg-Regel; Größen-Regel mit Umsatz):** Lies beim Live-Check die Firmengröße mit (Karriereseite/
+   > Impressum/„Über uns" o. ä.). Ist `<min_umsatz_mio_eur>` > 0, nutze den an der Firma gespeicherten Umsatz
+   > (`cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz nachschlagen --firma "<Name>"`, siehe Schritt 3a) und hole die
+   > Entscheidung mit `cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz entscheiden --firma "<Name>" --mitarbeiter "<Beleg>"`:
+   > `raus` → ablehnen mit Beleg (Grund ZU_KLEIN, beide Belege nennen); `drin` → durchlassen; `unklar` → durchlassen, aber `source_note`
+   > um „Firmengröße unklar (<Belege>)" ergänzen. Nennt die Anzeige einen Umsatz mit Geschäftsjahr, diesen als JSON wie bei
+   > `erfassen` (`{"angaben": [ … ]}`, Quelle nicht nötig) mit dem Write-Werkzeug nach `data/tmp/umsatz_anzeige_<Nr>.json`
+   > schreiben und `--umsatz-json ../data/tmp/umsatz_anzeige_<Nr>.json` anhängen; sonst gilt der gespeicherte Firmenwert.
+   > Eine Grenze reicht: raus nur, wenn JEDE gesetzte Grenze mit einer belegten Zahl verfehlt wird. Bei `<min_umsatz_mio_eur>` = 0 gilt nur die Mitarbeiter-Regel wie bisher (belegt < <min_mitarbeiter> →
+   > ablehnen, ZU_KLEIN; unbekannt → durchlassen mit „Firmengröße unklar") — kein erfundener Punktabzug."
+   (`<min_mitarbeiter>` und `<min_umsatz_mio_eur>` im Auftrag durch die Werte aus `suchprofile.yaml` ersetzen, Standard 100 bzw. 0 = aus.)
 3. **Ergebnis mergen:** je durchgelassenem Record `verifikation: {status: BESTÄTIGT|KORRIGIERT|
    QUELLE_VERTRAUT, beleg, geprueft_am: <ISO>, herkunft}` setzen. Abgelehnte NICHT ingesten → in eine
    Liste `abgelehnt` mit Grund.
@@ -175,7 +200,7 @@ Rest-Check <Datum>"). Zusätzlich (seit Phase 44) falls `dubletten_verdacht > 0`
 `neuausschreibungen > 0`: „N Neuausschreibungen früher aussortierter Stellen → Review“. Verweis auf
 die Review-Ansicht (http://localhost:8000/review).
 **Zusätzlich (Phase 34):** fällt bei einer der 12 geprüften KURATIERTEN Zielfirmen selbst (nicht
-nur bei einem Job-Treffer) eine belegte Größe unter `min_mitarbeiter` auf (z. B. „Über uns"/Impressum
+nur bei einem Job-Treffer) eine belegte Größe unter `min_mitarbeiter` (bzw. bei gesetztem `min_umsatz_mio_eur` beide Grenzen verfehlt) auf (z. B. „Über uns"/Impressum
 der Karriereseite), im Bericht separat auflisten — „kuratierte Zielfirma(en) unter Mindestgröße: <Firma>
 (<Beleg>)". Die Liste selbst NICHT automatisch bereinigen — das entscheidet der Nutzer bewusst selbst.
 

@@ -161,7 +161,8 @@ Stellen-Liste); **den Bewerbungsstatus ändert er nie**. **E-Mail-Check** liest 
 (Antworten, Absagen, Termine) und ordnet Mails den Bewerbungen zu, ohne eine neue Jobsuche
 anzustoßen — derselbe Skill wie „prüf mein Postfach" oben, nur als Button.
 
-Darunter die neuen Treffer aus der Jobsuche (Status „Neu"). Pro Karte:
+Darunter die neuen Treffer aus der Jobsuche (Status „Neu"), sortiert nach Zielstellen-Fit, die
+besten oben (was die Noten 1–5 bedeuten, steht in Abschnitt 4). Pro Karte:
 - **Öffnen ↗** — Original-Stellenanzeige ansehen (ändert nichts).
 - **✓ Annehmen** — Status → **„Prüfen"**. Wandert in die aktive Pipeline. Nächster Schritt: Deep-Dive.
 - **✕ Verwerfen** — Status → **„Kein Match"**. Wird archiviert, **bleibt aber in der DB** → derselbe
@@ -570,6 +571,17 @@ von Hand zu editieren:
   (mit Stadt-Feld und km-Zahl) sowie die **Mindest-Mitarbeiterzahl** einer Firma. Der Umkreis
   erscheint als eigener Filter-Reiter „<Stadt> +<km>km" in der Jobliste; änderst du Stadt oder
   Radius, stellt das BMS vorhandene Stellen automatisch auf die neue Bezeichnung um.
+  Dazu kommt der **Mindest-Jahresumsatz** in Mio. € (`0` = aus). **Eine Grenze reicht:** Eine Firma bleibt
+  in der Suche, wenn eine belegte Zahl ihre Grenze erfüllt, also die Mitarbeiterzahl oder der Umsatz. Aussortiert
+  wird sie nur, wenn jede gesetzte Grenze mit einer belegten Zahl verfehlt wird. Fehlt eine Zahl, bleibt die Firma
+  mit dem Vermerk „Firmengröße unklar“ drin. Der Umsatz wird einmal je Firma bei der Firmenprüfung (und im
+  Zielfirmen-Sweep) recherchiert und mit Geschäftsjahr und Quelle an der Firma gespeichert, am liebsten aus
+  Geschäftsberichten und Angaben der Firma selbst, sonst aus Wikipedia oder der Wirtschaftspresse. Die
+  tägliche Jobsuche recherchiert nicht, sie nutzt den gespeicherten Wert oder eine Angabe aus der Anzeige.
+  Zahlen in Fremdwährung rechnet das BMS mit den Referenzkursen der EZB in Euro um, Quartalszahlen
+  summiert es auf vier Quartale. Bundesanzeiger, Unternehmensregister und North Data ruft das BMS nicht
+  automatisiert ab. Die Firmen-Liste und die Eckdaten zeigen den Umsatz mit Jahr. Bereits vorhandene Firmen haben
+  noch keinen Umsatz, er kommt mit der nächsten Firmenprüfung.
 - **E-Mail-Konto**: Provider-Wahl **IMAP (empfohlener Standard, auch für Gmail) oder
   Gmail-API** (Power-Variante, eigenes Google-Cloud-Projekt). Welcher Weg wofür passt und die
   Einrichtung Schritt für Schritt stehen in `docs/SETUP-EMAIL.md`.
@@ -671,7 +683,7 @@ Open-Source-Bestandteile, die das BMS mitinstalliert.
 
 ---
 
-## 4. Die Status-Werte
+## 4. Status-Werte und Bewertung
 | Status | Bedeutung | Wo sichtbar |
 |---|---|---|
 | **Neu** | Frischer Treffer, noch nicht gesichtet | Review, Pipeline |
@@ -685,21 +697,71 @@ Open-Source-Bestandteile, die das BMS mitinstalliert.
 | **Nicht verfügbar** | Stelle offline/abgelaufen | archiviert |
 | **Geparkt** | Später nochmal ansehen | archiviert |
 
-**Zielstellen-Fit 1–5:** 5 = Situation **und** Funktion **und** Region passen; 1 = Randtreffer.
-Situation ist der wichtigste Filter (BUILD/CARVE-OUT/POST-MERGER/PE/SCALE-UP = Plan-A-Kern).
-Zu jeder Bewertung gehört eine **Begründung mit Beleg** (Zitat aus der Anzeige) — steht die nicht
-da, taugt die Zahl nichts. Das Bewertungsraster selbst liegt in `config/scoring_rubrik.md`.
+### Die Bewertung einer Stelle: Zielstellen-Fit 1–5
 
-**Die drei Bewertungen nicht verwechseln** — sie messen verschiedene Dinge:
+Jede neue Stelle bekommt beim Finden eine Note von 1 bis 5. Sie beantwortet eine einzige Frage:
+**Passt diese Stelle zu dem, was du suchst?** Verglichen wird die Stelle mit deinem Zielprofil, nicht
+dein Lebenslauf mit der Anzeige. Die Note vergibt der Suchlauf, der die Stelle gefunden hat (Jobsuche,
+Mail-Jobsuche, Zielfirmen-Sweep, Headhunter-Suche); legst du eine Stelle unter „Neue Stelle“ selbst an,
+wählst du die Note dort. Danach ändert sie sich nicht mehr von selbst, auch nicht durch CV-Match oder
+ATS-Scan.
 
-| Bewertung | Skala | Was verglichen wird | Wo |
+**Drei Dimensionen.** Die Note setzt sich aus drei Fragen zusammen:
+
+| Dimension | Frage | Woher der Maßstab kommt |
+|---|---|---|
+| **Situation** | In welcher Lage ist die Organisation? Aufbau, Herauslösung aus einem Konzern, Integration nach einer Übernahme, PE-finanziert, starkes Wachstum, Umbau oder eingeschwungener Betrieb? | Die wichtigste Dimension. Aufbau-Situationen (BUILD, CARVE-OUT, POST-MERGER, PE, SCALE-UP) zählen am meisten, eingeschwungener Betrieb (RUN) am wenigsten. Bei Umbau (RESTRUCT) entscheidet, ob neu aufgebaut oder abgebaut wird. |
+| **Funktion** | Passt die Rolle zu deinem Plan A, B oder C? Es zählt die Verantwortung der Rolle, nicht ihr Titel. | Deine Pläne unter **⚙️ Einstellungen** (Titel, Ebenen, Branchen). Plan B in einer Aufbau-Situation schlägt Plan A im eingeschwungenen Betrieb. |
+| **Region** | Ist der Arbeitsort ohne Umzug machbar? | Deine Such-Tabs in den Einstellungen (Umkreis, Remote, Deutschlandweit). Hybrid außerhalb des Umkreises ist kein Umzug, kostet aber einen Abstrich. |
+
+**Die fünf Stufen.** Die Note steht als farbiges Kästchen in Review, Stellen-Liste, Pipeline,
+Follow-ups, Suche und Job-Detail.
+
+| Note | Farbe | Bedeutung | Was du damit machst |
 |---|---|---|---|
-| **Zielstellen-Fit** | 1–5 | die **Stelle** gegen dein **Zielprofil** (Situation · Funktion · Region) | Stellen-Liste, Dashboard, Job-Detail |
-| **Match-Score** | 0–100 | dein **CV** gegen die **Anzeige** (Keywords, Belege, Lücken) | Job-Detail → Match-Dashboard nach „CV-Match" |
-| **ATS-Score** | 0–100 | dein **CV** gegen den **Bewerbungsroboter** (Lesbarkeit, Optimierungsgrad) | Job-Detail → ATS-Scan nach „CV erstellen" |
+| **5** | Grün | Situation, Funktion und Region passen vollständig. | Zuerst ansehen. |
+| **4** | Hellgrün | Zwei Dimensionen passen stark, die dritte ist akzeptabel. | Ansehen. Zählt im Dashboard zu den „Top-Zielstellen (≥4)“. |
+| **3** | Gelb | Passt grundsätzlich, aber mit einem klaren Abstrich bei Ebene, Region oder Umfang. | Begründung lesen und entscheiden, ob der Abstrich für dich zählt. |
+| **2** | Orange | Randtreffer, nur eine Dimension passt. | Meist verwerfen. Unterlagen nur nach Rückfrage (siehe unten). |
+| **1** | Rot | Kaum Passung. Die Begründung sagt, warum. | Meist verwerfen. Unterlagen nur nach Rückfrage. |
+| **–** | Grau | Nicht bewertet, etwa bei einer Stelle, die du unter „Neue Stelle“ ohne Note angelegt hast. | Selbst einschätzen. |
 
-Der Zielstellen-Fit entscheidet, **ob** du dich mit einer Stelle beschäftigst; die anderen beiden,
-**wie gut deine Unterlagen dafür sind**.
+**Begründung mit Beleg.** Im Job-Detail steht unter „Bewertung“, warum die Stelle ihre Note hat, mit
+einem Beleg aus der Anzeige (Zitat oder konkrete Angabe). Steht dort kein Beleg, taugt die Zahl nichts.
+Lies bei einer 3 oder darunter die Begründung, bevor du verwirfst: Manchmal liegt der Abstrich an
+einer Angabe, die für dich gar nicht zählt.
+
+**Das Prüfsiegel daneben bewertet nicht.** „✓ geprüft“ oder „~ Quelle vertraut“ neben einer Stelle
+stammt aus der Vier-Augen-Prüfung. Sie bestätigt, dass es die Anzeige wirklich gibt und der Link
+stimmt. Über die Passung sagt das Siegel nichts.
+
+**Was die Note nicht tut:**
+- **Sie sortiert nicht aus.** Auch Stellen mit 1 oder 2 kommen in die Review, damit du selbst
+  entscheidest. Aussortiert wird vorher nur über die harten Grenzen (Umzug, ausgeschlossene Titel und
+  Bedingungen, Mindestgröße der Firma, Alter der Anzeige), und nur mit Beleg aus der Anzeige.
+- **Sie entscheidet nicht für dich.** Die Review zeigt die besten Noten oben. Ob eine Stelle in die
+  Pipeline kommt, entscheidest du mit „Annehmen“ oder „Verwerfen“.
+- **Sie hält dich nicht auf.** Startest du bei einer Stelle mit 1 oder 2 einen Unterlagen-Lauf (Firma
+  prüfen, CV-Match, CV erstellen, Anschreiben), fragt die App „Bist du dir wirklich sicher?“. Mit „Ja,
+  trotzdem starten“ läuft er.
+
+Den Maßstab stellst du über deine Pläne, Such-Tabs und Ausschlüsse in den Einstellungen ein. Das
+vollständige Bewertungsraster liegt in `config/scoring_rubrik.md`.
+
+### Drei Bewertungen, drei Fragen
+
+Neben dem Zielstellen-Fit gibt es zwei weitere Zahlen. Sie entstehen erst, wenn du für eine Stelle
+Unterlagen vorbereitest, und messen etwas anderes:
+
+| Bewertung | Skala | Frage | Wie sie entsteht | Wo |
+|---|---|---|---|---|
+| **Zielstellen-Fit** | 1–5 | Passt die **Stelle** zu deinem **Zielprofil**? | Situation, Funktion, Region, mit Beleg | Überall, wo Stellen gelistet sind |
+| **Match-Score** | 0–100 | Wie gut passt dein **CV** zur **Anzeige**? | Gewichtete Summe: fachliche Eignung 35 %, Führung und Umfang 25 %, Region und Arbeitsmodell 15 %, Vertrieb und Kundennähe 10 %, formale Kriterien 15 %. Weicht eine Stelle davon ab, zeigt das Match-Dashboard die verwendeten Gewichte. | Job-Detail → Match-Dashboard nach „CV-Match“ |
+| **ATS-Score** | 0–100 | Wie gut liest ein **Bewerbungsroboter** deinen fertigen CV? | 60 % Keywords (nur die, die du ehrlich abdecken kannst), 25 % Übereinstimmung mit dem Stellentitel, 15 % Format und Lesbarkeit | Job-Detail → ATS-Scan nach „CV erstellen“ |
+
+Der Zielstellen-Fit entscheidet, **ob** du dich mit einer Stelle beschäftigst. Match- und ATS-Score
+sagen dir, **wie gut deine Unterlagen dafür sind**. Ein hoher Match-Score macht aus einer Stelle mit
+Fit 2 keine gute Stelle, und ein niedriger ATS-Score heißt nur, dass am CV noch etwas zu tun ist.
 
 ---
 

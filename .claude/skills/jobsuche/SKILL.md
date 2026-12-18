@@ -34,7 +34,7 @@ Lies zuerst:
   `{plan, label, aktiv, prioritaet, titel, senioritaet, branche}` — NUR Pläne mit `aktiv: true`
   durchsuchen, in `prioritaet`-Reihenfolge (Standard A→B→C, aber die Reihenfolge kommt aus dem
   Feld, nicht aus der Buchstaben-Sortierung). Daneben: Buckets, Ausschlüsse,
-  `max_alter_tage`, `min_mitarbeiter`.
+  `max_alter_tage`, `min_mitarbeiter`, `min_umsatz_mio_eur` (0 = aus).
 - `config/suchprofile.yaml` — **`portale`** (Phase 87, Stand aus `/einstellungen` → Suchportale):
   Liste je Portal `{key, name, url, zugriff, aktiv, standard}`. **NUR Portale mit `aktiv: true`
   durchsuchen** — ein abgeschalteter Eintrag darf im Abschlussbericht nicht mehr auftauchen.
@@ -43,20 +43,20 @@ Lies zuerst:
     (LinkedIn/Indeed/StepStone/Xing) blocken direkte Abrufe per Bot-Schutz; die URL ist hier
     Domain-Anker, nicht Abruf-Adresse.
   - `fetch` → die `url` mit ersetzten Platzhaltern (`$QUERY`, `$LOCATION`, `$PAGE`) direkt
-    abrufen (Nejo, Arbeitsagentur). Meldet der Abruf eine Umleitung auf einen anderen Host,
+    abrufen (Nejo). Meldet der Abruf eine Umleitung auf einen anderen Host,
     ihr EINMAL folgen und die neue Adresse im Abschlussbericht nennen: Dann ist die hinterlegte
     Portal-Adresse veraltet und gehört in den Einstellungen angepasst.
   Die beiden Freizeilen (`key: frei1`/`frei2`) sind vollwertige Portale, kein Sonderfall — sind
   sie gefüllt und aktiv, werden sie wie die übrigen behandelt.
   Feinparameter, die die Oberfläche NICHT abbildet, stehen weiterhin unter **`portale_technik`**
-  (Nejo-Filter und `max_seiten`, Arbeitsagentur-`titel_deutsch` und `max_queries_je_lauf`,
+  (Nejo-Filter und `max_seiten`, Arbeitsagentur-`titel_deutsch` und `max_queries_je_lauf` (stillgelegt, s. 2c),
   `apify`-Portalnamen, `websearch`-Zusatzquellen).
 - `config/zielfirmen.md` — priorisierte Firmen für gezielte Recherche. **Optional:** fehlt sie, ohne sie weiter.
 - **Nicht immer vorhanden:** `config/profil.md` (fehlt sie oder ist leer, gelten die harten Grenzen aus
   `suchprofile.yaml` und `scoring_rubrik.md`) und einzelne technische Schlüssel in `suchprofile.yaml`
   (`portale_technik`, `radar_signale`, `ausschluss_bedingungen`, `skill_gaps_pruefen`, `apify_actors`) — eine
   frisch angelegte Datei hat sie zum Teil nicht. Das ist kein Fehler und kein Grund zum Abbruch: Was fehlt,
-  entfällt (kein Nejo-Filter, kein Radar-Nachlauf; ohne `titel_deutsch` fragt die Arbeitsagentur mit den deutschen Titeln der Pläne), und der
+  entfällt (kein Nejo-Filter, kein Radar-Nachlauf), und der
   Bericht nennt es.
 - Haben die aktiven Pläne keinen Titel, gibt es nichts zu suchen: mit dem Hinweis enden, dass in den Suchplänen
   A bis C unter „Einstellungen“ keine Titel stehen. Keine Titel erfinden.
@@ -145,44 +145,14 @@ Runde (Titel × Region), niemals die volle Titel×Region-Matrix — das sprengt 
 Fehlt `APIFY_TOKEN`, bricht der Client sauber ab: dann nur mit (a) weitermachen, kein Blocker.
 Die Rohdaten liegen in `data/apify/` — Titel-, Ausschluss- und Score-Prüfung machst du selbst.
 
-**c) Arbeitsagentur-Direktsuche (Phase 37, seit Phase 86 auf SSR umgestellt) — DETERMINISTISCH,
-KEIN eigener Subagent.** Der Client ruft NICHT mehr die REST-API auf `rest.arbeitsagentur.de` auf
-— dieser Host antwortet seit Mitte August 2026 auf JEDEM Pfad mit HTTP 403 (Netzsperre, kein
-Auth-Problem, live verifiziert 21.08.2026). **Ein 403 auf `rest.arbeitsagentur.de` ist deshalb
-KEIN Grund, den Kanal zu überspringen** — der Client nutzt diesen Host gar nicht mehr. Stattdessen
-ruft er die öffentliche Jobsuche-SUCHSEITE ab (serverseitig gerendertes HTML mit eingebettetem
-JSON, kein Account, kein Secret) und holt bei Bedarf mehrere Seiten nach. Läuft im Hauptlauf (DU
-rufst das CLI direkt auf, kein Subagenten-Budget nötig) mit den DEUTSCHEN Titel-Synonymen aus
-`config/suchprofile.yaml` (`portale_technik.arbeitsagentur.titel_deutsch` — der BA-Bestand ist
-deutschsprachig, englische Plan-Titel liefern dort meist 0 Treffer; welcher Titel
-in welchem Bucket läuft, steht unten unter „Kern und Breite“):
-```sh
-cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.arbeitsagentur_client run \
-  --was "<Titel aus titel_deutsch, ersatzweise ein deutscher Titel aus den aktiven Plänen>" --days <max_alter_tage> --size 25
-```
-- **Remote-Bucket:** ohne `--wo` (bundesweit) — der Homeoffice-Parameter (`--arbeitszeit ho`)
-  ist mechanisch wirksam UND (neu gemessen 21.08.2026 gegen die SSR-Suchseite, s. Modul-
-  Docstring) inzwischen auch für enge Titel ergiebig; trotzdem zusätzlich Remote-/Hybrid-Charakter am Titel/Text der
-  Treffer einschätzen, statt sich allein auf den Filter zu verlassen.
-- **Deutschlandweit-Bucket:** ebenfalls ohne `--wo`.
-- **Umkreis-Bucket:** `--wo "<Stadt>" --umkreis <umkreis_km>` (Felder aus dem Umkreis-Bucket,
-  s. Schritt 2 Agent 3; kein Umkreis-Bucket → dieser Punkt entfällt).
-`portal: "Arbeitsagentur"` setzen; Job-URL = `url` aus der Ausgabe (Original-Anzeige `externeURL`
-falls vorhanden — auf der Suchseite oft gesetzt —, sonst die maschinenlesbare BA-Detailseite).
-
-**Kern und Breite** — die Liste `titel_deutsch` ist nach Priorität geordnet:
-- **Kern:** die ersten beiden Titel in JEDEM aktiven Bucket abfragen (Parameter je Bucket wie
-  oben).
-- **Breite:** jeden weiteren Titel genau EINMAL bundesweit (ohne `--wo`, ohne `--arbeitszeit`)
-  und die Treffer anhand von Ort und Text dem passenden Bucket zuordnen. Ohne diesen Schritt
-  bleibt jeder Titel ab dem dritten unabgefragt, egal wie lang die Liste ist.
-
-Obergrenze ist `max_queries_je_lauf` aus der config (fehlt der Wert: 6) — nie die volle
-Titel×Bucket-Matrix. Reicht sie nicht für Kern und Breite, erst den Kern, dann die Breite in
-Listen-Reihenfolge. Die normalisierten Records aus der Ausgabe
-(`vorschau` + Rohdatei unter `data/arbeitsagentur/`) gehen in denselben Trichter wie
-WebSearch/Nejo/Apify: harte Grenzen (die Mindest-Firmengröße `min_mitarbeiter` greift hier besonders oft — die BA hat
-viele Kleinbetriebe) → Scoring → Vier-Augen 4b → Ingest.
+**c) Arbeitsagentur — STILLGELEGT seit 16.12.2026, NICHT aufrufen.** Die Nutzungsbedingungen
+der Bundesagentur für Arbeit (Ziffer 2a Abs. 3, Stand 10.11.2026) verbieten automatisierte
+Abrufe (Robots, Webspider, Auslesen zur Datensammlung). Das Portal `arbeitsagentur` steht in
+`portale` deshalb immer auf `aktiv: false`, und `pipeline.arbeitsagentur_client` bricht ohne Abruf
+ab. Die Suchseite auch NICHT per WebFetch oder auf anderem Weg abrufen. Stellen der
+Arbeitsagentur kommen nur noch herein, wenn sie über einen anderen Kanal auftauchen (Websuche,
+Job-Alert-Mail); dann gelten sie als Treffer dieses Kanals. Im Abschlussbericht die
+Arbeitsagentur nicht als Fehler oder Lücke melden.
 
 Jeder Subagent gibt **nur ein JSON-Array** im Record-Schema (unten) zurück, keine Prosa, keine erfundenen URLs.
 
@@ -246,12 +216,21 @@ erzwingt es technisch: Records ohne belegten `verifikation`-Block werden verworf
    > wähle für die Eckdaten die inhaltlich belegte Quelle (Text vor Chip), aber verschweige den
    > Konflikt nicht — trage ihn ins Feld `konflikte` des Records ein, jeder Eintrag im Format
    > `KONFLIKT <Feld>: <Quelle A sagt X> vs. <Quelle B sagt Y> — im Gespräch klären (geprüft <ISO>)`.
-   > **Firmengröße (Phase 34, Beleg-Regel):** Lies beim Live-Check die Firmengröße mit
-   > (LinkedIn-Größen-Chip/Anzeigentext o. ä.); belegt < <min_mitarbeiter> Mitarbeiter → ablehnen mit Beleg (Grund
-   > ZU_KLEIN); ein Bracket, das die Grenze einschließt (z. B. 51–200 bei 100), oder unbekannt/nicht genannt → durchlassen, aber `source_note` um
-   > „Firmengröße unklar (<Beleg, z. B. LinkedIn 51–200>)" ergänzen — kein erfundener Punktabzug,
-   > keine eigene Zusatzrecherche nur für die Größe."
-   (`<min_mitarbeiter>` im Auftrag durch den Wert aus `suchprofile.yaml` ersetzen, Standard 100.)
+   > **Firmengröße (Phase 34, Beleg-Regel; Größen-Regel mit Umsatz):** Lies beim Live-Check die Firmengröße mit
+   > (LinkedIn-Größen-Chip/Anzeigentext o. ä.) und übernimm eine Umsatzangabe aus der Anzeige, falls genannt
+   > (mit Geschäftsjahr). Ist `<min_umsatz_mio_eur>` > 0, hole die Entscheidung mit
+   > `cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz entscheiden --firma "<Name>" --mitarbeiter "<Beleg, z. B. 51-200>"`
+   > und wende ihr Ergebnis an: `raus` → ablehnen mit Beleg (Grund ZU_KLEIN, beide Belege nennen); `drin` →
+   > durchlassen; `unklar` → durchlassen, aber `source_note` um „Firmengröße unklar (<Belege, z. B. LinkedIn 51–200>)" ergänzen.
+   > Nennt die Anzeige einen Umsatz mit Geschäftsjahr, diesen als JSON wie bei `erfassen` (`{"angaben": [ … ]}`,
+   > Quelle nicht nötig) mit dem Write-Werkzeug nach `data/tmp/umsatz_anzeige_<Nr>.json` schreiben und
+   > `--umsatz-json ../data/tmp/umsatz_anzeige_<Nr>.json` an den Aufruf hängen; sonst gilt der gespeicherte Firmenwert.
+   > Eine Grenze reicht: Die Firma bleibt drin, wenn EINE belegte Zahl ihre Grenze erfüllt (Mitarbeiter ODER Umsatz); raus nur,
+   > wenn JEDE gesetzte Grenze mit einer belegten Zahl verfehlt wird. Bei `<min_umsatz_mio_eur>` = 0 gilt wie bisher nur
+   > die Mitarbeiter-Regel: belegt < <min_mitarbeiter> → ablehnen (ZU_KLEIN); ein Bracket, das die Grenze einschließt,
+   > oder unbekannt → durchlassen mit „Firmengröße unklar (<Beleg>)". Umsatz nur aus der Anzeige oder dem gespeicherten
+   > Firmenwert — KEINE eigene Umsatzrecherche; kein erfundener Punktabzug, keine eigene Zusatzrecherche nur für die Größe."
+   (`<min_mitarbeiter>` und `<min_umsatz_mio_eur>` im Auftrag durch die Werte aus `suchprofile.yaml` ersetzen, Standard 100 bzw. 0 = aus.)
 3. **Ergebnis mergen:** je durchgelassenem Record den Block
    `verifikation: {status: BESTÄTIGT|KORRIGIERT|QUELLE_VERTRAUT, beleg, geprueft_am: <ISO>, herkunft}`
    setzen (herkunft nur bei QUELLE_VERTRAUT; bei KORRIGIERT ist `url` bereits die korrigierte)

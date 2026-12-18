@@ -14,6 +14,7 @@ import { SENIORITAETEN } from '../senioritaet'
 import { Trans } from 'react-i18next'
 import { t } from '../i18n'
 import { wert } from '../i18n/werte'
+import { umsatzText, umsatzTooltip } from '../umsatz'
 import { verlaufZeile } from '../i18n/verlauf'
 import { datumZeit } from '../i18n/format'
 
@@ -1102,6 +1103,7 @@ export default function JobDetail() {
                 <Field label={t('jobdetail:eck.relocation')} value={job.relocation_needed} fmt={dbWert} />
                 <Field label={t('jobdetail:eck.plan')} value={job.plan_ab} />
                 <Field label={t('jobdetail:eck.situation')} value={company?.situation_raw || company?.situation} fmt={(v) => wert('situation', v)} />
+                <Field label={t('jobdetail:eck.umsatz')} value={umsatzText(company)} href={company?.umsatz_quelle || undefined} />
                 <Field label={t('jobdetail:eck.tab')} value={job.tab} fmt={(v) => wert('tab', v)} />
                 <Field label={t('jobdetail:eck.portal')} value={job.portal} fmt={(v) => wert('portal', v)} />
                 <Field label={t('jobdetail:eck.original_url')} value={job.url ? shortUrl(job.url) : null} href={job.url} fallback="–" warn={warnFuer[t('jobdetail:eck.original_url')]} />

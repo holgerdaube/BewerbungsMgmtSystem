@@ -4,6 +4,7 @@ import { Listensuche, passtZurSuche } from '../components/Listensuche'
 import { CopyChip, SITU_COLORS, SITU_TEXT } from '../components/ui'
 import { t } from '../i18n'
 import { wert } from '../i18n/werte'
+import { umsatzText, umsatzTooltip } from '../umsatz'
 
 // Auslöser-Satz für den Skill (CopyChip kopiert ihn in die Claude-Session): bleibt deutsch.
 const initiativPhrase = (name: string): string => t('common:ausloeser.initiativ', { name })
@@ -64,6 +65,7 @@ export default function Companies({ radar = false }: { radar?: boolean }) {
                 <>
                   <th className="px-3 py-2">{t('companies:spalte.branche')}</th>
                   <th className="px-3 py-2">{t('companies:spalte.region')}</th>
+                  <th className="px-3 py-2">{t('companies:spalte.umsatz')}</th>
                 </>
               )}
               <th className="px-3 py-2"></th>
@@ -71,9 +73,9 @@ export default function Companies({ radar = false }: { radar?: boolean }) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={radar ? 7 : 5} className="px-3 py-8 text-center text-slate-400">{t('companies:lade')}</td></tr>
+              <tr><td colSpan={radar ? 7 : 6} className="px-3 py-8 text-center text-slate-400">{t('companies:lade')}</td></tr>
             ) : suche.trim() && sichtbar.length === 0 ? (
-              <tr><td colSpan={radar ? 7 : 5} className="px-3 py-8 text-center text-slate-400">{t('common:listensuche.keine')}</td></tr>
+              <tr><td colSpan={radar ? 7 : 6} className="px-3 py-8 text-center text-slate-400">{t('common:listensuche.keine')}</td></tr>
             ) : (
               sichtbar.map((c) => (
                 <tr key={c.id} className="align-top hover:bg-brand-cyan/5">
@@ -102,6 +104,7 @@ export default function Companies({ radar = false }: { radar?: boolean }) {
                     <>
                       <td className="px-3 py-2 text-slate-500">{c.industry || '–'}</td>
                       <td className="px-3 py-2 text-slate-500">{c.region || '–'}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-slate-500" title={umsatzTooltip(c)}>{umsatzText(c) || '–'}</td>
                     </>
                   )}
                   <td className="px-3 py-2 text-right">

@@ -480,7 +480,7 @@ das den Originaltext bewahrt.</p>
 <h3>Der tägliche Ablauf (Tageslauf)</h3>
 <p>Der <strong>Tageslauf</strong> ist der Morgenlauf und orchestriert seriell:</p>
 <ol>
-<li><strong>Jobsuche</strong> (WebSearch + Nejo + Arbeitsagentur, optional Apify) — drei Läufe nach Bucket (Remote ·
+<li><strong>Jobsuche</strong> (WebSearch + Nejo, optional Apify; Arbeitsagentur seit 16.12.2026 stillgelegt) — drei Läufe nach Bucket (Remote ·
    Deutschlandweit · Stadt +Umkreis), neue Treffer nach Vier-Augen als „Neu"</li>
 <li><strong>Mail-Jobsuche</strong> — Job-Alert-Mails aus dem Postfach zu Stellen verarbeiten</li>
 <li><strong>Zielfirmen-Sweep</strong> — rotierend 12 Karriereseiten prüfen</li>
@@ -548,7 +548,7 @@ Company-Fit + CV in einem Rutsch. Danach optional: <code>entscheider-recherche</
 (headless, wo markiert).</p>
 <h3>Suche — neue Stellen finden (→ Status „Neu")</h3>
 <ul>
-<li><strong>jobsuche</strong> — „such nach neuen Stellen" · WebSearch (Standard) + Nejo + Arbeitsagentur (deutsche Titel-Synonyme) + optional Apify,
+<li><strong>jobsuche</strong> — „such nach neuen Stellen" · WebSearch (Standard) + Nejo + optional Apify (Arbeitsagentur stillgelegt: Nutzungsbedingungen der BA, Ziffer 2a Abs. 3),
   ein Lauf je Bucket, harte Grenzen (u. a. nur Firmen mit 100+ Mitarbeitern, Beleg-Regel),
   Zielstellen-Fit 1–5, Vier-Augen, Ingest. <em>Headless-fähig.</em></li>
 <li><strong>mail-jobsuche</strong> — „Mail-Jobsuche" · Job-Alert-Mails aus Gmail → mehrere Postings je Digest,
@@ -2223,6 +2223,17 @@ drei, P2-69 zwei, P2-72 drei für das Design):</p>
 <li><strong>Profil-Datei (P2-69):</strong> <code>GET/PUT /profil/identitaet</code> — liest und schreibt <code>config/profil.md</code> über die
   Karte „Identität und Suchstrategie“. Die Antwort trägt <code>stand</code> (SHA-256 des Dateiinhalts); ein PUT mit
   veraltetem <code>stand</code> ist 409, ein Prüffehler 400. Vor dem Überschreiben geht die alte Datei in den Papierkorb (s. §8 „Profil-Datei“)</li>
+<li><strong>Mindest-Jahresumsatz:</strong> <code>SuchEinstellung.min_umsatz_mio_eur</code> (REAL, 0 = aus, PATCH 0 bis 1 000 000, YAML-Kopf
+  <code>min_umsatz_mio_eur</code>) und die Felder <code>Company.umsatz_mio_eur</code>, <code>umsatz_zeitraum</code>, <code>umsatz_art</code> (<code>jahr</code>|<code>ttm</code>|<code>hochgerechnet</code>),
+  <code>umsatz_original</code>, <code>umsatz_kurs</code>, <code>umsatz_quelle</code>, <code>umsatz_hinweis</code>, <code>umsatz_geprueft_am</code>. Modul <code>pipeline/umsatz.py</code>
+  (deterministisch): <code>ezb_kurs</code> (EZB-Referenzkurse über <code>data-api.ecb.europa.eu</code>, <code>EUR = Betrag / Kurs</code>, Jahres- bzw.
+  Quartalsdurchschnitt, Rückfall auf den letzten Tageskurs, Cache <code>data/cache/ezb_kurse.json</code>), <code>normalisieren</code>
+  (Jahreswert, sonst Summe der vier jüngsten aufeinanderfolgenden Quartale, sonst jüngstes Quartal ×4 als „hochgerechnet“),
+  <code>entscheiden</code> (<code>drin</code>|<code>raus</code>|<code>unklar</code>; eine Grenze reicht, Umsatz älter als drei Jahre und hochgerechnete Werte unter der Grenze
+  zählen als unbekannt), <code>speichern</code>, <code>nachschlagen</code>. Kommandozeile: <code>python -m pipeline.umsatz erfassen --company-id &lt;id&gt; --json &lt;datei&gt;</code>,
+  <code>nachschlagen --firma "&lt;Name&gt;"</code>, <code>entscheiden --firma "&lt;Name&gt;" --mitarbeiter "&lt;Beleg&gt;" [--umsatz-json &lt;datei&gt;]</code> (Umsatz aus der Anzeige hat Vorrang vor dem gespeicherten Wert). Recherchiert wird nur in <code>firma-pruefen</code>
+  und <code>zielfirmen-sweep</code> (überspringen bei einem Wert, der höchstens 12 Monate alt ist); <code>jobsuche</code>, <code>mail-jobsuche</code> und
+  <code>headhunter-suche</code> rufen nur <code>entscheiden</code> auf. Bundesanzeiger, Unternehmensregister und North Data werden nicht automatisiert abgerufen.</li>
 <li><strong>Einstellungen (Phase 49/50, P2-51):</strong> <code>GET/PATCH /einstellungen</code> — Suchbereich, Firmengröße,
   Pläne A/B/C und KI-Modellwahl je Funktion; zusätzlich <code>umkreis_label</code>, <code>modell_optionen</code>,
   <code>modell_standard</code> in beiden Antworten, <code>umbenennung</code> in der PATCH-Antwort bei einem
@@ -2531,4 +2542,4 @@ Begründung dokumentiert (Messdaten als Referenz).</p>
 „Paketdienst und Netzregeln“, 13.10.2026, P2-71), der Abschnitt „Profil-Datei“ am 11.10.2026 (P2-69), die Absätze „Anzeigentext sichern" und „Portal-Status" am 14.10.2026 (P2-75, P2-76). Da parallele Bau-Sessions laufen,
 ist die zentrale Quelle immer der Code selbst, nicht diese Datei.</em></p></section>
 </div></body></html>
-<!-- docs_render quelle=DOKUMENTATION.md sha256=2e4696dda8734cdaae1a9d260fac58a40f49e34fcf44a39d14b575a92dd21547 -->
+<!-- docs_render quelle=DOKUMENTATION.md sha256=3125c098f21f2edb680612b38e4db524211cd6ccad96363ead8673135f66600a -->

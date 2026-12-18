@@ -31,10 +31,6 @@ accounts**, the publisher does not provide them:
   **readonly** and **compose**. There is **no code path for sending**: the software cannot send
   emails, it only creates drafts that the user checks and sends themselves.
 - **Apify** (optional): for automated job searches.
-- **Job search of the German Federal Employment Agency** (no account): for job searches. The software
-  fetches the public search page arbeitsagentur.de/jobsuche. It transmits the search term, location,
-  radius, time period and the home-office filter. For technical reasons, the computer's IP address is
-  also processed.
 - **OpenAI** (optional): for the Advisory Board feature, if configured.
 
 The **privacy terms of the respective provider** apply to each of these services. The user is

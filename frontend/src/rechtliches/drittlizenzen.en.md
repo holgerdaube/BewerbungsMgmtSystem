@@ -8,7 +8,7 @@ This software uses open-source components. Each has its own licence. The install
 - **fastapi** 0.140.0 — MIT — Web interface of the backend
 - **google-auth** 2.56.2 — Apache-2.0 — Gmail connection
 - **google-auth-oauthlib** 1.4.0 — Apache-2.0 — Sign-in to Gmail
-- **httpx** 0.28.1 — BSD-3-Clause — Requests to Apify, the Federal Employment Agency, OpenAI
+- **httpx** 0.28.1 — BSD-3-Clause — Requests to Apify, OpenAI
 - **Markdown** 3.10.3 — BSD-3-Clause — Documentation to HTML
 - **openpyxl** 3.1.5 — MIT — Excel import (network, lists)
 - **pypdf** 6.21.4 — BSD-3-Clause — Reading text from the LinkedIn profile PDF
@@ -105,7 +105,6 @@ These services are not part of this software. Their use is subject to the terms 
 - **Anthropic (Claude, Claude Code)**: AI functions if Claude is selected, with your own account or API key
 - **OpenAI (ChatGPT, Codex CLI)**: AI functions if ChatGPT is selected, with your own ChatGPT account; also an optional second engine for the Advisory Board, with your own API key
 - **Apify** (optional): portal search with scrapers by third-party developers, with your own account
-- **Job search of the German Federal Employment Agency**: fetching the public search page, no account
 - **The user's email provider** (IMAP) or **Google Gmail**: reading replies and job alerts
 - **Google Drive** (optional): export of the outreach tracker
 - **GitHub**: checking for updates and downloading new versions, only when the user starts it, no account

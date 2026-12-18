@@ -386,6 +386,9 @@ def test_turn_anthropic_uebersetzt_auth_fehler_im_keychain_fall(monkeypatch, tmp
         def kill(self):
             pass
 
+        async def wait(self):
+            return self.returncode
+
     async def fake_create_subprocess_exec(*cmd, **kwargs):
         return _FakeProc([result_zeile])
 

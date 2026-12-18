@@ -190,3 +190,37 @@ def test_turn_anthropic_erfolgsfall_unveraendert(monkeypatch, tmp_path):
     ))
     assert text == "Echter Beitrag (synthetisch)."
     assert kosten == 0.01
+
+
+# Kind schließt seine Ausgabe und endet erst danach. Ohne das Warten auf den Prozess in
+# `_turn_anthropic` war `returncode` an dieser Stelle noch None: Der Prozess wurde getötet und die
+# Meldung nannte „exit None“. In CI trat das zufällig auf (17.12.2026), hier ist es erzwungen.
+_STUB_SPAETES_ENDE = """#!/usr/bin/env python3
+import os, sys, time
+print("SPAETES-ENDE-MARKIERUNG-4c1d", flush=True)
+os.close(1)
+os.close(2)
+time.sleep(0.5)
+sys.exit(3)
+"""
+
+
+def test_turn_anthropic_wartet_nach_ausgabeende_auf_den_exit_code(monkeypatch, tmp_path):
+    pfad = tmp_path / "fake_claude_spaet.py"
+    pfad.write_text(_STUB_SPAETES_ENDE, encoding="utf-8")
+    pfad.chmod(pfad.stat().st_mode | stat.S_IEXEC)
+    be = _engine_praeparieren(monkeypatch, tmp_path, pfad)
+
+    async def _lauf():
+        return await asyncio.wait_for(
+            be._turn_anthropic("Systemprompt (Test)", "Userprompt (Test)", "irrelevant-modell",
+                               _noop_delta, task_id=None, timeout=ENGINE_NOTBREMSE),
+            timeout=TEST_NOTBREMSE,
+        )
+
+    with pytest.raises(RuntimeError) as exc_info:
+        asyncio.run(_lauf())
+
+    meldung = str(exc_info.value)
+    assert "exit 3" in meldung, meldung
+    assert "SPAETES-ENDE-MARKIERUNG-4c1d" in meldung

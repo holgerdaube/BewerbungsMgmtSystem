@@ -298,7 +298,8 @@ retried when throttled; if a portal does not answer at all, the job stays “unc
 jobs list); <strong>it never changes the application status</strong>. <strong>Email check</strong> only reads the mailbox
 (responses, rejections, appointments) and matches emails to the applications, without
 starting a new job search — the same skill as “check my mailbox” above, just as a button.</p>
-<p>Below that are the new results from the job search (status “New”). Per card:</p>
+<p>Below that are the new results from the job search (status “New”), sorted by target-role fit, best
+first (what the ratings 1–5 mean is explained in section 4). Per card:</p>
 <ul>
 <li><strong>Open ↗</strong> — view the original job posting (changes nothing).</li>
 <li><strong>✓ Accept</strong> — status → <strong>“To review”</strong>. Moves into the active pipeline. Next step: deep dive.</li>
@@ -687,7 +688,17 @@ by hand:</p>
 <li><strong>Search area &amp; company size</strong> — three switches <strong>Remote · Germany-wide · City + local area</strong>
   (with a city field and a km figure) as well as the <strong>minimum number of employees</strong> of a company. The local area
   appears as a filter tab of its own, “&lt;city&gt; +&lt;km&gt;km”, in the jobs list; if you change the city or
-  radius, BMS automatically switches existing jobs to the new label.</li>
+  radius, BMS automatically switches existing jobs to the new label.
+  In addition there is the <strong>minimum annual revenue</strong> in € million (<code>0</code> = off). <strong>One limit is enough:</strong> a company
+  stays in the search if one documented figure meets its limit, that is, the number of employees or the revenue. It is
+  only filtered out if every limit that is set is missed by a documented figure. If a figure is missing, the company
+  stays in with the note “company size unclear”. Revenue is researched once per company during the company check (and
+  in the target-company sweep) and stored on the company with its fiscal year and source, preferably from annual
+  reports and the company's own statements, otherwise from Wikipedia or the business press. The daily job search
+  does not research it; it uses the stored value or a figure from the posting. BMS converts figures in a
+  foreign currency into euros with the ECB reference rates and adds up quarterly figures to four quarters. BMS does not
+  retrieve the Federal Gazette (Bundesanzeiger), the company register or North Data automatically. The company list and the key facts show the revenue
+  with its year. Existing companies do not have a revenue yet; it arrives with the next company check.</li>
 <li><strong>Email account</strong>: choice of provider <strong>IMAP (recommended default, also for Gmail) or
   Gmail (API)</strong> (power option, own Google Cloud project). Which route suits what and the
   step-by-step setup are in <code>docs/SETUP-EMAIL.md</code>.
@@ -784,7 +795,7 @@ for printing. Web addresses in the text always open in a new tab.</p>
 <p>“About this program” (publisher, licence, liability, note on the AI), the wording of the open-source licence (Apache
 License 2.0), notes on privacy (which data BMS sends where) and the licences of the
 open-source components that BMS installs along with it.</p>
-<hr></section><section class="card"><h2>4. The status values</h2><div class="tablewrap"><table>
+<hr></section><section class="card"><h2>4. Status values and rating</h2><div class="tablewrap"><table>
 <thead>
 <tr>
 <th>Status</th>
@@ -845,17 +856,119 @@ open-source components that BMS installs along with it.</p>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Target-role fit 1–5:</strong> 5 = situation <strong>and</strong> function <strong>and</strong> region fit; 1 = marginal result.
-Situation is the most important filter (BUILD/CARVE-OUT/POST-MERGER/PE/SCALE-UP = plan A core).
-Every rating comes with a <strong>rationale with evidence</strong> (quote from the posting) — if that is not
-there, the number is worthless. The rating scheme itself is in <code>config/scoring_rubrik.md</code>.</p>
-<p><strong>Do not confuse the three ratings</strong> — they measure different things:</p>
+<h3>Rating a job: target-role fit 1–5</h3>
+<p>Every new job gets a rating from 1 to 5 when it is found. It answers one single question:
+<strong>Does this job fit what you are looking for?</strong> The job is compared with your target profile, not your
+CV with the posting. The rating is set by the run that found the job (job search, email job search,
+target-company sweep, headhunter search); if you add a job yourself under “Add a new job”, you choose
+the rating there. After that it does not change by itself, not even through the CV match or the ATS
+scan.</p>
+<p><strong>Three dimensions.</strong> The rating is made up of three questions:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Question</th>
+<th>Where the yardstick comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Situation</strong></td>
+<td>What state is the organisation in? Being built up, carved out of a group, integrating after an acquisition, PE-backed, growing fast, being restructured, or running steadily?</td>
+<td>The most important dimension. Build-up situations (BUILD, CARVE-OUT, POST-MERGER, PE, SCALE-UP) count most, steady operation (RUN) counts least. For restructuring (RESTRUCT) it matters whether the area is being rebuilt or cut back.</td>
+</tr>
+<tr>
+<td><strong>Function</strong></td>
+<td>Does the role match your plan A, B or C? What counts is the responsibility of the role, not its title.</td>
+<td>Your plans under <strong>⚙️ Settings</strong> (titles, levels, industries). Plan B in a build-up situation beats plan A in steady operation.</td>
+</tr>
+<tr>
+<td><strong>Region</strong></td>
+<td>Can you work there without moving?</td>
+<td>Your search tabs in Settings (radius, remote, Germany-wide). Hybrid outside your radius is not a move, but it costs a deduction.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The five levels.</strong> The rating appears as a coloured box in Review, the jobs list, Pipeline,
+Follow-ups, Search and the job details.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Rating</th>
+<th>Colour</th>
+<th>Meaning</th>
+<th>What you do with it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>5</strong></td>
+<td>Green</td>
+<td>Situation, function and region fit completely.</td>
+<td>Look at it first.</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>Light green</td>
+<td>Two dimensions fit strongly, the third is acceptable.</td>
+<td>Look at it. Counts as one of the “Top target jobs (≥4)” on the dashboard.</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>Yellow</td>
+<td>Fits in principle, but with a clear deduction for level, region or scope.</td>
+<td>Read the rationale and decide whether the deduction matters to you.</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>Orange</td>
+<td>Marginal result, only one dimension fits.</td>
+<td>Usually discard. Documents only after a confirmation question (see below).</td>
+</tr>
+<tr>
+<td><strong>1</strong></td>
+<td>Red</td>
+<td>Hardly any fit. The rationale says why.</td>
+<td>Usually discard. Documents only after a confirmation question.</td>
+</tr>
+<tr>
+<td><strong>–</strong></td>
+<td>Grey</td>
+<td>Not rated, for example a job you added under “Add a new job” without a rating.</td>
+<td>Judge it yourself.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rationale with evidence.</strong> In the job details, “Assessment” explains why the job got its rating, with
+evidence from the posting (a quote or a specific detail). If there is no evidence, the number is
+worthless. For a 3 or lower, read the rationale before you discard: sometimes the deduction comes from
+a detail that does not matter to you at all.</p>
+<p><strong>The check badge next to it is not a rating.</strong> “✓ checked” or “~ trusted source” next to a job comes
+from the four-eyes check. It confirms that the posting really exists and the link is correct. It says
+nothing about the fit.</p>
+<p><strong>What the rating does not do:</strong></p>
+<ul>
+<li><strong>It does not filter anything out.</strong> Jobs rated 1 or 2 also come into Review, so that you decide
+  yourself. Only the hard limits filter beforehand (moving, excluded titles and conditions, minimum
+  company size, age of the posting), and only with evidence from the posting.</li>
+<li><strong>It does not decide for you.</strong> Review shows the best ratings at the top. Whether a job goes into the
+  pipeline is your decision with “Accept” or “Discard”.</li>
+<li><strong>It does not stop you.</strong> If you start a document run (check company, CV match, create CV, cover
+  letter) for a job rated 1 or 2, the app asks “Are you really sure?”. With “Yes, start anyway” it runs.</li>
+</ul>
+<p>You set the yardstick through your plans, search tabs and exclusions in Settings. The complete rating
+scheme is in <code>config/scoring_rubrik.md</code>.</p>
+<h3>Three ratings, three questions</h3>
+<p>Besides the target-role fit there are two more numbers. They only appear when you prepare documents
+for a job, and they measure something else:</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
 <th>Rating</th>
 <th>Scale</th>
-<th>What is compared</th>
+<th>Question</th>
+<th>How it is calculated</th>
 <th>Where</th>
 </tr>
 </thead>
@@ -863,25 +976,29 @@ there, the number is worthless. The rating scheme itself is in <code>config/scor
 <tr>
 <td><strong>Target-role fit</strong></td>
 <td>1–5</td>
-<td>the <strong>job</strong> against your <strong>target profile</strong> (situation · function · region)</td>
-<td>Jobs list, dashboard, job details</td>
+<td>Does the <strong>job</strong> fit your <strong>target profile</strong>?</td>
+<td>Situation, function, region, with evidence</td>
+<td>Wherever jobs are listed</td>
 </tr>
 <tr>
 <td><strong>CV match score</strong></td>
 <td>0–100</td>
-<td>your <strong>CV</strong> against the <strong>posting</strong> (keywords, evidence, gaps)</td>
+<td>How well does your <strong>CV</strong> fit the <strong>posting</strong>?</td>
+<td>Weighted sum: professional fit 35 %, leadership and scope 25 %, region and work model 15 %, sales and customer focus 10 %, formal criteria 15 %. If a job uses different weights, the match dashboard shows them.</td>
 <td>Job details → match dashboard after “CV match”</td>
 </tr>
 <tr>
 <td><strong>ATS score</strong></td>
 <td>0–100</td>
-<td>your <strong>CV</strong> against the <strong>applicant tracking robot</strong> (readability, degree of optimisation)</td>
+<td>How well does an <strong>applicant tracking robot</strong> read your finished CV?</td>
+<td>60 % keywords (only those you can honestly cover), 25 % match with the job title, 15 % format and readability</td>
 <td>Job details → ATS scan after “Create CV”</td>
 </tr>
 </tbody>
 </table></div>
-<p>The target-role fit decides <strong>whether</strong> you deal with a job at all; the other two,
-<strong>how good your documents are for it</strong>.</p>
+<p>The target-role fit decides <strong>whether</strong> you deal with a job at all. The match and ATS scores tell you
+<strong>how good your documents are for it</strong>. A high match score does not turn a job with fit 2 into a good
+job, and a low ATS score only means there is still work to do on the CV.</p>
 <hr></section><section class="card"><h2>5. Your daily routine</h2><ol>
 <li><strong>In the morning: start the daily run.</strong> The round <strong>☀️ button</strong> at the top left of the app opens a dialog with
    the steps (search jobs → email job search → target-company sweep → headhunter search → applied-jobs check →
@@ -1041,4 +1158,4 @@ BMS.</p>
   page's other offers for the posting text: Check the text in the job detail before you create documents.</li>
 </ul></section>
 </div></body></html>
-<!-- docs_render quelle=ANLEITUNG.md sha256=80af31a77c1368a86ffc3bc7547d96f3922186be2026e3cde8ea43db1c5ec414 -->
+<!-- docs_render quelle=ANLEITUNG.md sha256=d28dcc03afdeae50080171a6a61140d95cc60548eb22ef591cfe6913dac88e56 -->

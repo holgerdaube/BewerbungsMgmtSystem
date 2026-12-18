@@ -229,6 +229,12 @@ empty database and a starter version of `config/suchprofile.yaml` by itself.
 For access from your own Wi-Fi (for example from a tablet) there is `start_lan.command`.
 **To stop:** `Ctrl+C` in the server window, otherwise `stop.command`.
 
+**From the App Portal (development only, macOS):** `start.sh` starts the server in the background on
+the port from `.env` (copy `PORT=8000` from `.env.example`), `stop.sh` stops it. If AI runs are running
+or queued, `stop.sh` exits with code 1 unless you pass `--force`, like `stop.command`. Both scripts and
+`portal.json` are meant for the Daube.Tech App Portal and are not part of the customer package. Do not
+mix them with `start.command`: a server started there can only be stopped with `stop.command`.
+
 ---
 
 # Part 3 — First setup (both platforms)

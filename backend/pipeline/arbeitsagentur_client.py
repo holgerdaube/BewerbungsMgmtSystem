@@ -2,6 +2,12 @@
 """Arbeitsagentur-Jobsuche über die serverseitig gerenderte Suchseite (Phase 86, vormals
 Phase 37 REST-API).
 
+STILLGELEGT SEIT 16.12.2026: Die Nutzungsbedingungen der Bundesagentur für Arbeit (Ziffer 2a
+Abs. 3, Stand 10.11.2026) verbieten ausdrücklich Robots, Webspider und das Auslesen von Inhalten
+zur Datensammlung und -auswertung über nicht freigegebene Schnittstellen. `run()` bricht deshalb
+sofort ab, ohne Abruf. Der Code bleibt liegen (Regel „Stilllegen statt rückbauen“); wieder
+einschalten nur mit einem zulässigen Zugang der BA, s. `pipeline.suchprofil.PORTALE_STILLGELEGT`.
+
 WARUM SSR STATT REST-API (Umbau 21.08.2026): `rest.arbeitsagentur.de` antwortet auf JEDEM Pfad
 mit HTTP 403 bei 1 Byte Body — auch auf der Host-Wurzel, mit und ohne API-Key, mit und ohne
 Sandbox-Umgebung (Gegentest gegen github.com: HTTP 200). Live verifiziert 21.08.2026 — das ist
@@ -76,6 +82,7 @@ import httpx
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent   # Bewerbung_Mgmt_System/
 OUT_DIR = PROJECT_ROOT / "data" / "arbeitsagentur"
 
+STILLGELEGT = True   # s. Modul-Docstring; `run()` ruft nichts ab, solange das gilt
 SUCHE = "https://www.arbeitsagentur.de/jobsuche/suche"
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/140.0 Safari/537.36")
@@ -147,6 +154,9 @@ def _normalize(item: dict) -> dict:
 
 def run(was: str, wo: str = None, umkreis: int = None, days: int = None,
         size: int = SIZE_DEFAULT, page: int = 1, arbeitszeit: str = None) -> dict:
+    if STILLGELEGT:
+        _die("Arbeitsagentur-Kanal stillgelegt: Die Nutzungsbedingungen der BA (Ziffer 2a Abs. 3) "
+             "verbieten automatisierte Abrufe. Kein Abruf, leeres Ergebnis.")
     gewuenscht = max(1, int(size))
     p = max(1, int(page))
 

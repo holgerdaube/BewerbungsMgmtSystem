@@ -163,6 +163,11 @@ AUSSCHLUESSE: tuple[tuple[str, str], ...] = (
     ("backend/pipeline/drittlizenzen.py",
      "Entwicklungswerkzeug: erzeugt die Drittanbieter-Lizenzen aus venv und Build-Spiegel (P2-77)"),
     ("scripts/drittlizenzen.sh", "Entwicklungswerkzeug (P2-77)"),
+    # App-Portal (tasks/spec_portal_start_stopp.md): zweiter Startweg nur fuer die Entwicklungsinstallation auf dem Mac.
+    # Kunden starten mit start.command / start_windows.bat und sollen daneben keinen zweiten Weg sehen.
+    ("start.sh", "Start fuer das App-Portal der Entwicklung, Kunden nutzen start.command / start_windows.bat"),
+    ("stop.sh", "Stopp fuer das App-Portal der Entwicklung, Kunden nutzen stop.command / stop_windows.bat"),
+    ("portal.json", "Steckbrief fuer das App-Portal der Entwicklung"),
 )
 
 # docs/ ist eine POSITIVLISTE statt eines Praefix-Ausschlusses: die meisten docs/*.md sind

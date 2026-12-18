@@ -300,13 +300,26 @@ eine Absage ohne erkennbaren Stellenbezug landete sonst unsichtbar). Dann:
 cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.gmail_ingest <emails.json>
 ```
 Der Ingest ordnet über Firma+Titel einer bestehenden Stelle zu (oder legt eine „aus Gmail erkannt"-
-Stelle an), pflegt Kontakt, schreibt Status fort und berechnet die Antwortzeit
+Stelle an). Nennt die Mail den Konzern kürzer als die Stelle („Firma“ statt „Firma Deutschland SE“),
+findet er die laufende Bewerbung derselben Rolle auch bei der Schwesterfirma. Gib `company` deshalb so
+an, wie die Mail die Firma nennt, und rate keine Gesellschaft dazu. Seit 10.12.2026 findet er die Stelle
+auch über frühere Kontakte (Name oder persönliche Adresse der Person auf der Gegenseite) und über den
+Gmail-Thread, wenn der Nutzer darin selbst geschrieben hat. Setz `contact.name` deshalb auf den Namen
+der Person aus Absender oder Signatur, nie auf den Namen des Bewerbermanagements („Firma X Recruiting
+Team“), und übernimm `gmail_thread_id` unverändert. Nennt eine Einladung, Rückfrage oder ein Angebot
+keinen Titel, ordnet er sie seit 14.12.2026 der einzigen offenen Bewerbung bei der Firma und ihren
+Schwesterfirmen zu (Beworben, Interview, Angebot, Keine Rückmeldung). Auch deshalb gilt: `job_title`
+bleibt `null`, wenn die Mail keinen Titel nennt. Er pflegt Kontakt, schreibt Status
+fort und berechnet die Antwortzeit
 (Zeit von Bewerbung/ausgehender Mail bis zur eingehenden Antwort). Dedup über `gmail_message_id`.
 
 ### 4. Bericht
 X Mails erfasst, davon Y Absagen / Z Einladungen; offene „zu beantworten"-Mails hervorheben;
 neue Ø-Antwortzeit nennen. **Zeile „N ohne Stelle → Inbox (zuordnen)"** ergänzen, wenn Records
 ohne `company`/`job_title` dabei waren (Phase 36) — 0 einfach weglassen, keine leere Zeile.
+In N zählen auch `mehrdeutig` und `geloeschte_stelle` aus der Ausgabe des Ingest mit.
+`geloeschte_stelle` zählt Mails zu einer Stelle, die der Nutzer gelöscht hat. Sie warten in der
+Inbox auf die Zuordnung.
 **Zeile „N Berater-Kontakte ohne E-Mail — für die Kontakt-Suche unsichtbar: <Namen>"** ergänzen,
 wenn Schritt 1b eine nicht-leere `OHNE_MAIL`-Liste geliefert hat (Phase 80) — 0 einfach weglassen,
 keine leere Zeile; die Namen kommen unverändert aus `OHNE_MAIL`.

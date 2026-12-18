@@ -33,7 +33,7 @@
     "vp_lang": "VP (Vice President)",
     "hilfe_titel_text": "The job search uses each entry as one complete search term on the portals. Enter exactly one role per entry, worded as it appears in job ads. The BMS does not evaluate wildcards such as “Market*” (truncation).",
     "hilfe_titel_beispiel": "“Head of Sales” and “Sales Director” as two entries, not “Head of Sales/Sales Director”.",
-    "hilfe_titel_wirkung": "A few precise titles achieve more than a long list, because each run makes a limited number of searches. The German Federal Employment Agency finds almost only German titles.",
+    "hilfe_titel_wirkung": "A few precise titles achieve more than a long list, because each run makes a limited number of searches.",
     "hilfe_senioritaet_text": "The level of the jobs you are looking for. From top to bottom: C-Level (managing directors, board), VP (Vice President, runs a large business area), Senior Director, Director, Head (head of a division or department), Senior Manager, Manager, Team lead. Below these are levels without leadership, such as Expert or Entry level.",
     "hilfe_senioritaet_wirkung": "The AI uses it to assign results to the right plan. On the portals it searches for the titles, not for the level.",
     "hilfe_branche_text": "Industries you would like to work in.",
@@ -56,7 +56,10 @@
     "min_groesse_nach": "employees",
     "in_jobliste": "In the job list: {{label}}",
     "umbenennung_one": "{{count}} job moved from “{{von}}” to “{{nach}}”.",
-    "umbenennung_other": "{{count}} jobs moved from “{{von}}” to “{{nach}}”."
+    "umbenennung_other": "{{count}} jobs moved from “{{von}}” to “{{nach}}”.",
+    "min_umsatz_vor": "Minimum annual revenue",
+    "min_umsatz_nach": "€ million",
+    "min_umsatz_hinweis": "0 = off. If both are set, meeting either limit is enough."
   },
   "ki": {
     "titel": "AI",
@@ -86,7 +89,8 @@
     "weiteres": "Another portal",
     "pruefen": "Check",
     "pruefe": "Checking…",
-    "pruefung_fehlgeschlagen": "Check failed"
+    "pruefung_fehlgeschlagen": "Check failed",
+    "stillgelegt": "Discontinued: the terms of use of the German Federal Employment Agency prohibit automated retrieval."
   },
   "unterlagen": {
     "titel": "Application package — default scope",

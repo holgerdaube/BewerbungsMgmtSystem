@@ -49,6 +49,46 @@ Die Recherche soll abdecken:
   - Tarifbindung/Betriebsrat, falls für die Firma relevant (eher Konzern/Mittelstand als Start-up).
 - Die wichtigsten Chancen/Risiken + eine Klärungsfrage fürs Gespräch.
 
+### 2b. Umsatz recherchieren und speichern (einmal je Firma)
+Die Firma braucht einen belegten **Jahresumsatz in Mio. €**, damit die Suchläufe die Mindest-Umsatz-Grenze
+(Einstellungen → Suchbereich & Firmengröße) anwenden können. Die `company_id` steht in der Antwort aus Schritt 1
+(`curl -s http://localhost:8000/api/jobs/<id>`, Feld `company_id`).
+- **Überspringen**, wenn an der Firma schon ein Umsatz steht, dessen `umsatz_geprueft_am` höchstens 12 Monate alt
+  ist (`cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz nachschlagen --firma "<Name>"`). Den Wert dann
+  unverändert in die Eckdaten übernehmen.
+- Sonst **höchstens drei Abrufe**, Quellen in dieser Reihenfolge: (1) Geschäftsbericht, Jahres- oder
+  Quartalsmitteilung auf der Investor-Relations-Seite; (2) eigene Angaben der Firma mit Jahreszahl („Über uns“,
+  Pressemitteilung, Karriereseite); (3) Wikipedia-Infobox, nur mit angegebenem Geschäftsjahr (WebFetch genügt);
+  (4) Wirtschaftspresse und Ranglisten mit Jahresangabe (z. B. Handelsblatt, FAZ, Lünendonk).
+- **Nicht automatisiert abrufen:** Bundesanzeiger und Unternehmensregister (CAPTCHA, Nutzungsbedingungen nicht
+  prüfbar), North Data (AGB untersagen das automatisierte Auslesen) und Schätzportale (Zoominfo, Growjo,
+  Schätzwerte auf Crunchbase o. ä.). Der Jahresabschluss im Unternehmensregister darf im Bericht nur als
+  **Hinweis für den Nutzer** stehen.
+- **Belegregeln:** Ein Wert zählt nur mit Geschäftsjahr oder Quartal UND Quellen-URL. Älter als drei Geschäftsjahre
+  gilt als unklar (das Modul wertet das aus). Nennt die Quelle den Konzern statt der ausschreibenden Gesellschaft,
+  den Konzernumsatz nehmen und `"hinweis": "Konzern"` setzen. Nur Quartalszahlen: je Quartal eine Angabe liefern (die
+  vier jüngsten aufeinanderfolgenden werden summiert; bei nur einem Quartal rechnet das Modul ×4 und markiert es
+  „hochgerechnet“). **Fremdwährung und Einheiten rechnet das Modul um (EZB-Referenzkurse), NIE im Kopf** — liefere
+  den Betrag so, wie die Quelle ihn nennt.
+- **Abweichendes Geschäftsjahr:** Als `zeitraum` das Kalenderjahr angeben, in dem der größte Teil des Geschäftsjahrs
+  liegt: Endet es bis zum 30.06., das Vorjahr (Geschäftsjahr 2026 bis 31.01.2026 → `2025`), sonst das Jahr des Endes.
+  Quartale dem Kalenderquartal zuordnen, in dem sie enden. Sonst nimmt das Modul den Kurs des falschen Jahres.
+- **Speichern:** JSON mit dem Write-Werkzeug nach `data/tmp/umsatz_<company_id>.json` schreiben (keine `$`-Zeichen
+  und keine geschweiften Klammern in Bash-Heredocs):
+  ```json
+  {"angaben": [{"betrag": 1.2, "einheit": "Mrd", "waehrung": "USD", "zeitraum": "2025"}],
+   "quelle": "https://…", "hinweis": "Konzern"}
+  ```
+  `einheit`: `Tsd`|`Mio`|`Mrd`|`absolut`; `zeitraum`: `2025` oder `Q3/2025`; `hinweis` nur falls zutreffend. Dann:
+  ```sh
+  cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz erfassen --company-id <company_id> --json ../data/tmp/umsatz_<company_id>.json
+  ```
+  Die Ausgabe nennt den normalisierten Wert (Mio. €, Zeitraum, Art, ggf. Kurs).
+- **Nichts Belegtes gefunden:** nichts speichern und im Bericht „Umsatz nicht belegt“ schreiben; bei einer deutschen
+  GmbH/AG zusätzlich der Hinweis, dass der Jahresabschluss im Unternehmensregister einsehbar sein kann.
+- **Im Dashboard** steht der Umsatz als Zeile „Umsatz: <Mio. € (Zeitraum, Quelle; ggf. ≈ hochgerechnet/Konzern)>“ am Anfang des
+  Textes „Wachstum & Finanzlage“ (`geschaeftsmodell_was`) und die Quelle in `quellen`. Fehlt der Wert: „Umsatz: nicht belegt“.
+
 ### 3. Dashboard schreiben — deterministisch über `pipeline.company_fit.render_full()`
 **Schreibe NIEMALS Dashboard-HTML von Hand** (Design-Review 10.08.2026, gleiche Regel wie beim
 Anzeigen-Snapshot in 3b). Kopf, Meta-Grid, BLUF-Karte, Kartenraster, Score-Tabelle, Quellen-Block,
@@ -386,6 +426,7 @@ Genau dieses Format:
 - **Zeile 1 = das ALLERERSTE Zeichen der Meldung ist die Ampel-Zeile:** `Ampel-Fit: 🟢|🟡|🔴 — <Halbsatz>`.
 - dann **MAXIMAL 150 Wörter** Kurzfazit: die 2–3 entscheidenden Punkte (Geschäftsmodell + Rolleneinfluss)
   + der wichtigste Vorbehalt.
+- **Umsatz:** eine Zeile „Umsatz: <Wert, Zeitraum> “ bzw. „Umsatz nicht belegt“ (ggf. mit dem Unternehmensregister-Hinweis).
 - **Schlusszeile:** `Details: Company-Fit-Dashboard · Anzeige-Kopie: <datei> (<Badge>)`
 
 **KEINE Vorrede vor der Ampel-Zeile** — die Meldung beginnt buchstäblich mit „Ampel-Fit:". Beispiel:

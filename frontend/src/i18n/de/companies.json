@@ -14,6 +14,15 @@
     "rebuild_abbau": "Rebuild/Abbau",
     "rolle_offen": "Rolle offen?",
     "branche": "Branche",
-    "region": "Region"
+    "region": "Region",
+    "umsatz": "Umsatz"
+  },
+  "umsatz": {
+    "wert": "{{wert}} Mio. €",
+    "konzern": "Konzern",
+    "original": "Originalangabe: {{original}}",
+    "art_ttm": "Summe der letzten vier Quartale",
+    "art_hochgerechnet": "Hochgerechnet aus einem Quartal (×4)",
+    "quelle": "Quelle: {{quelle}}"
   }
 }

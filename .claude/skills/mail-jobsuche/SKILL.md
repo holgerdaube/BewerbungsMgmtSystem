@@ -61,8 +61,8 @@ geteilt", Footer-/Hilfe-/Abmelde-Links.
 
 ### 4. Harte Grenzen anwenden (aus `suchprofile.yaml`) — nur mit Beleg
 Die Grenzen: Ausschluss-Titel (`ausschluss_titel`), Umzugspflicht, die Kriterien aus
-`ausschluss_bedingungen` und `skill_gaps_pruefen`, Mindest-Firmengröße `min_mitarbeiter`
-(Beleg-Regel s. Schritt 5b — hier noch keine Ablehnung ohne Beleg), `max_alter_tage` (bei
+`ausschluss_bedingungen` und `skill_gaps_pruefen`, Mindest-Firmengröße `min_mitarbeiter` und `min_umsatz_mio_eur`
+(Größen-/Beleg-Regel s. Schritt 5b — hier noch keine Ablehnung ohne Beleg), `max_alter_tage` (bei
 Mail-Alerts ist die Veröffentlichung meist frisch — im Zweifel Empfangsdatum als Näherung). Was
 rausfällt, wird nicht angelegt.
 
@@ -139,12 +139,21 @@ erzwingt es technisch: Records ohne belegten `verifikation`-Block werden verworf
    > die inhaltlich belegte Quelle (Text vor Chip), aber verschweige den Konflikt nicht — trage ihn ins
    > Feld `konflikte` des Records ein, Format
    > `KONFLIKT <Feld>: <Quelle A sagt X> vs. <Quelle B sagt Y> — im Gespräch klären (geprüft <ISO>)`.
-   > **Firmengröße (Phase 34, Beleg-Regel):** Lies beim Live-Check die Firmengröße mit
-   > (LinkedIn-Größen-Chip/Anzeigentext o. ä.); belegt < <min_mitarbeiter> Mitarbeiter → ablehnen mit Beleg (Grund
-   > ZU_KLEIN); ein Bracket, das die Grenze einschließt (z. B. 51–200 bei 100), oder unbekannt/nicht genannt → durchlassen, aber `source_note` um
-   > „Firmengröße unklar (<Beleg, z. B. LinkedIn 51–200>)" ergänzen — kein erfundener Punktabzug,
-   > keine eigene Zusatzrecherche nur für die Größe."
-   (`<min_mitarbeiter>` im Auftrag durch den Wert aus `suchprofile.yaml` ersetzen, Standard 100.)
+   > **Firmengröße (Phase 34, Beleg-Regel; Größen-Regel mit Umsatz):** Lies beim Live-Check die Firmengröße mit
+   > (LinkedIn-Größen-Chip/Anzeigentext o. ä.) und übernimm eine Umsatzangabe aus der Anzeige, falls genannt
+   > (mit Geschäftsjahr). Ist `<min_umsatz_mio_eur>` > 0, hole die Entscheidung mit
+   > `cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.umsatz entscheiden --firma "<Name>" --mitarbeiter "<Beleg, z. B. 51-200>"`
+   > und wende ihr Ergebnis an: `raus` → ablehnen mit Beleg (Grund ZU_KLEIN, beide Belege nennen); `drin` →
+   > durchlassen; `unklar` → durchlassen, aber `source_note` um „Firmengröße unklar (<Belege, z. B. LinkedIn 51–200>)" ergänzen.
+   > Nennt die Anzeige einen Umsatz mit Geschäftsjahr, diesen als JSON wie bei `erfassen` (`{"angaben": [ … ]}`,
+   > Quelle nicht nötig) mit dem Write-Werkzeug nach `data/tmp/umsatz_anzeige_<Nr>.json` schreiben und
+   > `--umsatz-json ../data/tmp/umsatz_anzeige_<Nr>.json` an den Aufruf hängen; sonst gilt der gespeicherte Firmenwert.
+   > Eine Grenze reicht: Die Firma bleibt drin, wenn EINE belegte Zahl ihre Grenze erfüllt (Mitarbeiter ODER Umsatz); raus nur,
+   > wenn JEDE gesetzte Grenze mit einer belegten Zahl verfehlt wird. Bei `<min_umsatz_mio_eur>` = 0 gilt wie bisher nur
+   > die Mitarbeiter-Regel: belegt < <min_mitarbeiter> → ablehnen (ZU_KLEIN); ein Bracket, das die Grenze einschließt,
+   > oder unbekannt → durchlassen mit „Firmengröße unklar (<Beleg>)". Umsatz nur aus der Anzeige oder dem gespeicherten
+   > Firmenwert — KEINE eigene Umsatzrecherche; kein erfundener Punktabzug, keine eigene Zusatzrecherche nur für die Größe."
+   (`<min_mitarbeiter>` und `<min_umsatz_mio_eur>` im Auftrag durch die Werte aus `suchprofile.yaml` ersetzen, Standard 100 bzw. 0 = aus.)
 3. **Ergebnis mergen:** je durchgelassenem Record den Block
    `verifikation: {status: BESTÄTIGT|KORRIGIERT|QUELLE_VERTRAUT, beleg, geprueft_am: <ISO>, herkunft: "mail-alert"}`
    setzen (herkunft nur bei QUELLE_VERTRAUT; bei KORRIGIERT ist `url` bereits die korrigierte)

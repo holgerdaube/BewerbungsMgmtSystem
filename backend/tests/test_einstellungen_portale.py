@@ -751,3 +751,116 @@ def test_pruefen_umleitung_auf_demselben_host_bleibt_gruen(client, monkeypatch):
     body = r.json()
     assert body["status"] == "gruen"
     assert "antwortet, liefert Inhalt" in body["meldung"]
+
+
+# ── Stillgelegte Portale (16.12.2026) ────────────────────────────────────────────────────────
+# Die Arbeitsagentur verbietet in ihren Nutzungsbedingungen (Ziffer 2a Abs. 3) automatisierte
+# Abrufe. Ihr Portal bleibt in der Liste, ist aber überall aus: in den Vorgaben, nach dem Start
+# einer bestehenden Installation, nach jedem Speichern und im Kopf der Suchprofil-Datei.
+def _aktiv_in_datei(pfad, key):
+    import yaml
+
+    return {p["key"]: p["aktiv"] for p in yaml.safe_load(pfad.read_text(encoding="utf-8"))["portale"]}[key]
+
+
+def _mit_aktiver_ba():
+    from pipeline import suchprofil
+
+    return [{**p, "aktiv": True} if p["key"] == "arbeitsagentur" else dict(p) for p in suchprofil.PORTALE_DEFAULT]
+
+
+def test_stillgelegte_portale_sind_in_den_vorgaben_aus():
+    from pipeline import suchprofil
+
+    vorgaben = {p["key"]: p for p in suchprofil.PORTALE_DEFAULT}
+    assert "arbeitsagentur" in suchprofil.PORTALE_STILLGELEGT
+    for key in suchprofil.PORTALE_STILLGELEGT:
+        assert key in vorgaben, f"unbekannter Portal-Schlüssel: {key}"
+        assert vorgaben[key]["aktiv"] is False
+
+
+def test_stillgelegte_abschalten_aendert_nur_aktive_stillgelegte():
+    from pipeline import suchprofil
+
+    eingabe = _mit_aktiver_ba()
+    neu, geaendert = suchprofil.stillgelegte_abschalten(eingabe)
+
+    assert geaendert == ["arbeitsagentur"]
+    nach_key = {p["key"]: p for p in neu}
+    assert nach_key["arbeitsagentur"]["aktiv"] is False
+    assert nach_key["nejo"]["aktiv"] is True
+    assert next(p for p in eingabe if p["key"] == "arbeitsagentur")["aktiv"] is True, "Eingabe unverändert"
+    assert suchprofil.stillgelegte_abschalten(neu) == (neu, [])
+
+
+def test_start_schaltet_stillgelegtes_portal_in_datenbank_und_datei_ab(session, _suchprofile_yaml_isoliert):
+    import yaml
+    from app import main
+    from app.models import SuchEinstellung
+    from pipeline import suchprofil
+
+    pfad = _suchprofile_yaml_isoliert
+    _zeile_schreiben(session, json.dumps(_mit_aktiver_ba()))
+    # Kopf so, wie ihn ein Speichern vor der Stilllegung geschrieben hat.
+    kopf = yaml.safe_dump({"portale": _mit_aktiver_ba()}, allow_unicode=True, sort_keys=False)
+    pfad.write_text(kopf + "\n" + suchprofil.MARKER + "\nportale_technik: {}\n", encoding="utf-8")
+
+    assert main._stillgelegte_portale_abschalten() == ["arbeitsagentur"]
+
+    session.expire_all()
+    gespeichert = {p["key"]: p["aktiv"] for p in json.loads(session.get(SuchEinstellung, 1).portale_json)}
+    assert gespeichert["arbeitsagentur"] is False
+    assert gespeichert["nejo"] is True
+    assert _aktiv_in_datei(pfad, "arbeitsagentur") is False
+    assert "portale_technik: {}" in pfad.read_text(encoding="utf-8"), "der Rumpf bleibt erhalten"
+    stand = pfad.read_text(encoding="utf-8")
+    assert main._stillgelegte_portale_abschalten() == []
+    assert pfad.read_text(encoding="utf-8") == stand
+
+
+def test_start_schaltet_bei_leerer_portal_liste_nur_im_kopf_ab(session, _suchprofile_yaml_isoliert):
+    import yaml
+    from app import main
+    from app.models import SuchEinstellung
+    from pipeline import suchprofil
+
+    pfad = _suchprofile_yaml_isoliert
+    _zeile_schreiben(session, "[]")
+    kopf = yaml.safe_dump({"portale": _mit_aktiver_ba()}, allow_unicode=True, sort_keys=False)
+    pfad.write_text(kopf + "\n" + suchprofil.MARKER + "\nportale_technik: {}\n", encoding="utf-8")
+
+    assert main._stillgelegte_portale_abschalten() == ["Suchprofil-Datei"]
+
+    assert _aktiv_in_datei(pfad, "arbeitsagentur") is False
+    session.expire_all()
+    assert session.get(SuchEinstellung, 1).portale_json == "[]"
+
+
+def test_patch_kann_stillgelegtes_portal_nicht_einschalten(session, client, _suchprofile_yaml_isoliert):
+    _reset_einstellungen(session)
+    r = client.get("/api/einstellungen")
+    assert r.json()["portale_stillgelegt"] == ["arbeitsagentur"]
+    ba = next(p for p in r.json()["portale"] if p["key"] == "arbeitsagentur")
+    assert ba["aktiv"] is False
+
+    r = client.patch("/api/einstellungen", json={"portale": [{**ba, "aktiv": True}]})
+
+    assert r.status_code == 200
+    nach = client.get("/api/einstellungen").json()["portale"]
+    assert next(p for p in nach if p["key"] == "arbeitsagentur")["aktiv"] is False
+    assert _aktiv_in_datei(_suchprofile_yaml_isoliert, "arbeitsagentur") is False
+
+
+def test_arbeitsagentur_client_ruft_nichts_ab(monkeypatch, capsys):
+    """Der Client bricht vor jedem Netzabruf ab; ein Aufruf von httpx.Client wäre ein Fehler."""
+    from pipeline import arbeitsagentur_client
+
+    def _kein_abruf(*a, **k):
+        raise AssertionError("stillgelegter Kanal darf nichts abrufen")
+
+    monkeypatch.setattr(arbeitsagentur_client.httpx, "Client", _kein_abruf)
+    assert arbeitsagentur_client.STILLGELEGT is True
+    with pytest.raises(SystemExit) as fehler:
+        arbeitsagentur_client.run("Leiter Professional Services")
+    assert fehler.value.code != 0
+    assert "stillgelegt" in capsys.readouterr().err

@@ -66,13 +66,22 @@ Begründung immer kurz in `match_rationale` festhalten — mit Beleg (Zitat/Quel
 ## Harte Grenzen und Score — was aussortiert und was bewertet wird
 Gilt für alle Suchläufe (Jobsuche, Mail-Jobsuche, Zielfirmen- und Headhunter-Sweep). Die Grenzen
 selbst stehen in `config/suchprofile.yaml` (`ausschluss_titel`, `ausschluss_bedingungen`,
-`skill_gaps_pruefen`, `min_mitarbeiter`, `max_alter_tage`) und oben unter Dimension 3. Hier steht,
+`skill_gaps_pruefen`, `min_mitarbeiter`, `min_umsatz_mio_eur`, `max_alter_tage`) und oben unter Dimension 3. Hier steht,
 wie sie angewendet werden.
 
 - **Eine harte Grenze greift nur mit Beleg.** Beleg ist eine wörtliche Angabe aus der Anzeige,
   der Mail oder dem Suchergebnis (Titel, Arbeitsmodell, Anforderung, Firmengröße). Eine Annahme
   ist kein Beleg: nicht „vermutlich unter 100 Mitarbeiter“, nicht „klingt nach Vertrieb“, nicht
   „anderer Ort, also Umzug“.
+- **Firmengröße: Mitarbeiter und Jahresumsatz, eine Grenze reicht.** Gilt neben `min_mitarbeiter` auch
+  `min_umsatz_mio_eur` (> 0, in Mio. €; 0 = aus), bleibt eine Firma drin, sobald EINE belegte Zahl ihre Grenze
+  erfüllt. Raus (ZU_KLEIN, beide Belege nennen) nur, wenn JEDE gesetzte Grenze mit einer belegten Zahl verfehlt
+  wird. Nicht belegt zählt: fehlende Zahl, ein Mitarbeiter-Bracket, das die Grenze einschließt (z. B. 51–200 bei 100),
+  ein Umsatz älter als drei Geschäftsjahre und ein hochgerechneter Umsatz unter der Grenze — dann bleibt die Stelle
+  mit „Firmengröße unklar (<Belege>)“ im `source_note`. Das Ergebnis liefert
+  `pipeline.umsatz entscheiden --firma … --mitarbeiter …`; Umsatz stammt aus der Anzeige oder dem an der Firma
+  gespeicherten Wert, die Suchläufe recherchieren ihn nicht selbst (das tun nur `firma-pruefen` und
+  `zielfirmen-sweep`). Bei `min_umsatz_mio_eur` = 0 gilt unverändert nur die Mitarbeiter-Grenze.
 - **Reicht die Mail oder das Suchergebnis für einen Beleg nicht, die Anzeige laden.** Ist sie
   nicht abrufbar (Login-Wall, Fehler), gilt die Grenze als nicht belegt: Die Stelle bleibt drin,
   wird konservativ bewertet und bekommt den Hinweis im `source_note`.
