@@ -39,7 +39,7 @@ Mailtext in eine Datei schreiben, dann:
 ```sh
 cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.gmail_client draft \
   --to "recruiter@firma.de" --subject "…" --body-file ../data/tmp/nachfass.txt \
-  [--in-reply-to <gmail_message_id>]
+  [--in-reply-to '<gmail_message_id>']
 ```
 - **Empfänger:** echte Adresse NUR wenn in den Kontakten/Mails bekannt (z. B. Recruiter der Absage-Mail).
   Achtung: Gmail verlangt ≥1 Empfänger auch bei Entwürfen → ohne bekannte Adresse **die eigene Adresse

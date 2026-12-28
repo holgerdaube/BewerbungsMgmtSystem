@@ -8,9 +8,10 @@ EINMAL verarbeitet; das garantiert die Tabelle `AlertMail` (gmail_message_id uni
 nicht Labels (der gmail_client kann bewusst nicht labeln) und nicht die `email`-Tabelle
 (die gehört dem Bewerbungs-Tracking von email-check).
 
-Reuse statt Duplikat: Auth, HTTP und Body-Parsing kommen aus `pipeline.gmail_client`
-(read-only). NEU hier ist nur die Link-Extraktion — der gmail_client strippt HTML zu Text
-und verliert dabei die href-URLs, die wir für den URL-Dedup gegen die Apify-Treffer brauchen.
+Reuse statt Duplikat: Suche und Volltext kommen aus `pipeline.gmail_client` (read-only), und zwar
+NUR über dessen `cmd_`-Funktionen: Sie wählen zwischen Gmail und IMAP. NEU hier ist nur die
+Link-Extraktion aus dem HTML-Teil — der Mailtext ist von Markup befreit und hat die href-URLs
+nicht mehr, die wir für den URL-Dedup gegen die Apify-Treffer brauchen.
 
 CLI (immer aus backend/ heraus):
     ~/.bewerbung_mgmt_venv/bin/python -m pipeline.mail_alerts fetch [--days 2] [--max 30]
@@ -82,20 +83,6 @@ def _normalize_url(url: str) -> str:
     return urlunsplit(parts)
 
 
-def _html_part(payload: dict) -> str:
-    """Rohes text/html aus dem Payload (rekursiv) — VOR dem HTML-Strippen, damit die
-    Links erhalten bleiben. Nutzt gmail_client._decode (kein Duplikat)."""
-    mime = payload.get("mimeType", "")
-    data = payload.get("body", {}).get("data")
-    if data and mime == "text/html":
-        return gmail_client._decode(data)
-    for part in payload.get("parts") or []:
-        h = _html_part(part)
-        if h:
-            return h
-    return ""
-
-
 def _extract_links(html_text: str) -> list:
     """Alle http(s)-Links als {url, text}, URL normalisiert, nach normalisierter URL dedupt.
     Der Skill entscheidet, welche davon echte Postings sind."""
@@ -132,36 +119,39 @@ def fetch(days: int, max_results: int) -> dict:
             if any(x in subj for x in muster):
                 records.append(r)
 
-    neu, uebersprungen, emitted, seen_ids = 0, 0, [], set()
-    creds = gmail_client._creds()
-    with gmail_client._client(creds) as cl, Session(engine) as s:
-        for rec in records:
-            mid = rec.get("gmail_message_id")
-            if not mid or mid in seen_ids:
-                continue
-            seen_ids.add(mid)
-            row = s.exec(select(AlertMail).where(AlertMail.gmail_message_id == mid)).first()
-            # Einmal-Schutz sitzt auf dem `done` (processed_at), NICHT aufs Einsammeln: schon
-            # VERARBEITETE Mails werden übersprungen, noch offene aber erneut ausgegeben. So
-            # strandet ein Abbruch nach `fetch`, aber vor `done` (Timeout/Budget) die Mail nicht
-            # — der Retry holt sie nach (der Ingest dedupliziert die Postings ohnehin).
-            if row is not None and row.processed_at is not None:
-                uebersprungen += 1
-                continue
-            if row is None:
+    # Einmal-Schutz sitzt auf dem `done` (processed_at), NICHT aufs Einsammeln: schon VERARBEITETE
+    # Mails werden übersprungen, noch offene aber erneut ausgegeben. So strandet ein Abbruch nach
+    # `fetch`, aber vor `done` (Timeout/Budget) die Mail nicht — der Retry holt sie nach (der Ingest
+    # dedupliziert die Postings ohnehin).
+    kandidaten = {}
+    for rec in records:
+        mid = rec.get("gmail_message_id")
+        if mid:
+            kandidaten.setdefault(mid, rec)
+    with Session(engine) as s:
+        bekannt = {r.gmail_message_id: r.processed_at is not None for r in s.exec(
+            select(AlertMail).where(AlertMail.gmail_message_id.in_(list(kandidaten)))).all()}
+    offen = [mid for mid in kandidaten if not bekannt.get(mid)]
+    uebersprungen = len(kandidaten) - len(offen)
+
+    # Volltext über die Fassade (Gmail ODER IMAP) → body_text (gestrippt) + Links (aus dem HTML-Teil).
+    neu, emitted = 0, []
+    volltexte = gmail_client.cmd_get_viele(offen)
+    with Session(engine) as s:
+        for voll in volltexte:
+            mid = voll["gmail_message_id"]
+            rec = kandidaten[mid]
+            if mid not in bekannt:
                 s.add(AlertMail(gmail_message_id=mid, sender=rec.get("from_addr"),
                                 subject=rec.get("subject"), received_at=rec.get("received_at")))
                 neu += 1
-            # Volltext einmal laden → body_text (gestrippt) + Links (aus dem HTML-Teil).
-            msg = gmail_client._get(cl, f"/messages/{mid}", format="full")
-            payload = msg.get("payload", {})
             emitted.append({
                 "gmail_message_id": mid,
                 "from": rec.get("from_addr"),
                 "subject": rec.get("subject"),
                 "received_at": rec.get("received_at"),
-                "body_text": gmail_client._body_text(payload),
-                "links": _extract_links(_html_part(payload)),
+                "body_text": voll["body"],
+                "links": _extract_links(voll["html"]),
             })
         s.commit()
 

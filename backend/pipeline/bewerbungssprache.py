@@ -39,6 +39,12 @@ class Bewerbungssprache:
     login: tuple                        # Seitentext-Marker "Anmeldeseite statt Anzeige"
     mail_betreff: tuple                 # Gmail-Betreff-Stichwörter
     mail_absender: tuple                # Gmail-Absender-Teile
+    # Basis-CV aus dem Profil (`cv_aufbau`): Wörter, die der erzeugte Lebenslauf selbst trägt.
+    cv_rubriken: tuple                  # 6 Überschriften in Großbuchstaben: Profil, Berufserfahrung,
+                                        # Ausbildung, Zertifizierungen, Kenntnisse, Sprachen (Schema 5.1)
+    cv_heute: str                       # Wort für die laufende Station („heute“, „Present“)
+    cv_titel: str                       # Dokumenttitel vor dem Namen („Lebenslauf“)
+    cv_schlusszeile: str                # letzte Textzeile; nur IT (Datenschutzklausel), sonst leer
 
 
 _EN_MONATE = ("January", "February", "March", "April", "May", "June", "July", "August",
@@ -60,6 +66,9 @@ SPRACHEN: dict = {
                       "sie", "unser", "unsere", "ihre", "aufgaben", "erfahrung", "kenntnisse",
                       "verantwortung", "als", "bei", "der", "die", "das", "sowie", "werden", "haben"),
         geschlossen=(), login=(), mail_betreff=(), mail_absender=(),   # bleiben in verify_jobs / Skill
+        cv_rubriken=("PROFIL", "BERUFSERFAHRUNG", "AUSBILDUNG", "ZERTIFIZIERUNGEN", "KENNTNISSE", "SPRACHEN"),
+        cv_heute="heute", cv_titel="Lebenslauf",
+        cv_schlusszeile="",
     ),
     "EN": Bewerbungssprache(
         code="EN",
@@ -75,6 +84,9 @@ SPRACHEN: dict = {
                       "responsibilities", "experience", "requirements", "role", "team", "will",
                       "have", "your", "about"),
         geschlossen=(), login=(), mail_betreff=(), mail_absender=(),
+        cv_rubriken=("PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "EDUCATION", "CERTIFICATIONS", "SKILLS", "LANGUAGES"),
+        cv_heute="Present", cv_titel="CV",
+        cv_schlusszeile="",
     ),
     "FR": Bewerbungssprache(
         code="FR",
@@ -95,6 +107,9 @@ SPRACHEN: dict = {
         login=("connectez-vous", "se connecter pour"),
         mail_betreff=("candidature", "entretien", "recrutement", "postuler"),
         mail_absender=("recrutement", "rh", "carrieres"),
+        cv_rubriken=("PROFIL PROFESSIONNEL", "EXPÉRIENCE PROFESSIONNELLE", "FORMATION", "CERTIFICATIONS", "COMPÉTENCES", "LANGUES"),
+        cv_heute="aujourd'hui", cv_titel="CV",
+        cv_schlusszeile="",
     ),
     "IT": Bewerbungssprache(
         code="IT",
@@ -114,6 +129,9 @@ SPRACHEN: dict = {
         login=("accedi per",),
         mail_betreff=("candidatura", "colloquio", "selezione"),
         mail_absender=("selezione", "risorseumane", "lavoro"),
+        cv_rubriken=("PROFILO PROFESSIONALE", "ESPERIENZA PROFESSIONALE", "ISTRUZIONE E FORMAZIONE", "CERTIFICAZIONI", "COMPETENZE", "LINGUE"),
+        cv_heute="oggi", cv_titel="Curriculum vitae",
+        cv_schlusszeile="Il presente curriculum vitae può essere trattato dal Titolare ai sensi dell'art. 111-bis del Codice Privacy.",
     ),
     "ES": Bewerbungssprache(
         code="ES",
@@ -134,6 +152,9 @@ SPRACHEN: dict = {
         # `oferta` bewusst nicht: trifft auch Werbung (Spec P2-93, Fix 4).
         mail_betreff=("candidatura", "solicitud", "entrevista"),
         mail_absender=("seleccion", "empleo", "rrhh"),
+        cv_rubriken=("PERFIL PROFESIONAL", "EXPERIENCIA PROFESIONAL", "FORMACIÓN ACADÉMICA", "CERTIFICACIONES", "COMPETENCIAS", "IDIOMAS"),
+        cv_heute="actualidad", cv_titel="Currículum vítae",
+        cv_schlusszeile="",
     ),
     "PT": Bewerbungssprache(
         code="PT",
@@ -154,6 +175,9 @@ SPRACHEN: dict = {
         # `vaga` bewusst nicht: trifft auch Werbung (Spec P2-93, Fix 4).
         mail_betreff=("candidatura", "entrevista", "recrutamento"),
         mail_absender=("recrutamento", "vagas", "rh", "carreiras"),
+        cv_rubriken=("PERFIL PROFISSIONAL", "EXPERIÊNCIA PROFISSIONAL", "FORMAÇÃO ACADÉMICA", "CERTIFICAÇÕES", "COMPETÊNCIAS", "LÍNGUAS"),
+        cv_heute="presente", cv_titel="Curriculum vitae",
+        cv_schlusszeile="",
     ),
 }
 

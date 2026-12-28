@@ -614,7 +614,278 @@ function datumDE(iso?: string | null): string {
   return tag ? datum(tag) : tag
 }
 
-function BasisCVs({ stand, onChanged }: { stand: number; onChanged: () => void }) {
+// ── Basis-CV aus dem Profil erstellen (P2-98): Foto, Lauf, Vorschau, Übernehmen ────────
+const CV_ERSTELL_SPRACHEN = ['de', 'en', 'fr', 'it', 'es', 'pt']
+const FOTO_BREITE = 600
+const FOTO_HOEHE = 800
+
+/** Bild mittig auf 3:4 zuschneiden und als 600 × 800 JPEG ausgeben (weißer Grund für PNG mit Transparenz). */
+function fotoZuschneiden(datei: File): Promise<Blob> {
+  return new Promise((ok, fehler) => {
+    const url = URL.createObjectURL(datei)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const ziel = FOTO_BREITE / FOTO_HOEHE
+      let sw = img.naturalWidth, sh = img.naturalHeight
+      if (!sw || !sh) { fehler(new Error('leer')); return }
+      if (sw / sh > ziel) sw = Math.round(sh * ziel)
+      else sh = Math.round(sw / ziel)
+      const sx = Math.round((img.naturalWidth - sw) / 2)
+      const sy = Math.round((img.naturalHeight - sh) / 2)
+      const canvas = document.createElement('canvas')
+      canvas.width = FOTO_BREITE; canvas.height = FOTO_HOEHE
+      const ctx = canvas.getContext('2d')
+      if (!ctx) { fehler(new Error('canvas')); return }
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, FOTO_BREITE, FOTO_HOEHE)
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, FOTO_BREITE, FOTO_HOEHE)
+      canvas.toBlob((b) => (b ? ok(b) : fehler(new Error('blob'))), 'image/jpeg', 0.85)
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); fehler(new Error('lesen')) }
+    img.src = url
+  })
+}
+
+function ProfilFoto({ foto, onChanged }: { foto: any; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const vorhanden = !!foto?.vorhanden
+
+  const hochladen = async (datei: File | null) => {
+    if (!datei) return
+    setBusy(true); setErr(null)
+    try {
+      let blob: Blob
+      try { blob = await fotoZuschneiden(datei) } catch { throw new Error(t('profil:cv_aus_profil.foto_fehler_lesen')) }
+      const fd = new FormData()
+      fd.append('file', blob, 'foto.jpg')
+      const { res, body } = await apiUpload('/api/profil/foto', fd)
+      if (!res.ok) throw new Error((typeof body.detail === 'string' && body.detail) || t('profil:cv_aus_profil.foto_fehler_upload'))
+      onChanged()
+    } catch (e: any) { setErr(e?.message || t('profil:cv_aus_profil.foto_fehler_upload')) }
+    finally { setBusy(false) }
+  }
+
+  const entfernen = async () => {
+    setBusy(true); setErr(null)
+    try { await api('/profil/foto', { method: 'DELETE' }); onChanged() }
+    catch (e: any) { setErr(e?.message || t('profil:cv_aus_profil.foto_fehler_entfernen')) }
+    finally { setBusy(false) }
+  }
+
+  return (
+    <div className="flex flex-wrap items-start gap-3">
+      <div className="flex h-24 w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-300 bg-slate-50 text-center text-xs text-slate-400">
+        {vorhanden
+          ? <img src={`${artifactUrl(foto.path)}&v=${encodeURIComponent(foto.updated_at || '')}`}
+              alt={t('profil:cv_aus_profil.foto_alt')} className="h-full w-full object-cover" />
+          : t('profil:cv_aus_profil.foto_leer')}
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="text-xs font-medium text-slate-600">{t('profil:cv_aus_profil.foto_titel')}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input type="file" accept="image/jpeg,image/png" disabled={busy}
+            aria-label={t('profil:cv_aus_profil.foto_wahl')}
+            onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ''; hochladen(f) }}
+            className={DATEI_INPUT} />
+          {vorhanden && (
+            <button onClick={entfernen} disabled={busy}
+              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40">
+              {t('profil:cv_aus_profil.foto_entfernen')}
+            </button>
+          )}
+        </div>
+        <div className="text-xs text-slate-400">{t('profil:cv_aus_profil.foto_hinweis')}</div>
+        {err && <div className="text-xs text-rose-600">{err}</div>}
+      </div>
+    </div>
+  )
+}
+
+function CvAusProfil({ stand, profilStand, onChanged }: { stand: number; profilStand: number; onChanged: () => void }) {
+  const [foto, setFoto] = useState<any>(null)
+  const [fotoAn, setFotoAn] = useState(true)
+  const [sprache, setSprache] = useState(() => (CV_ERSTELL_SPRACHEN.includes(aktuelleSprache()) ? aktuelleSprache() : 'de'))
+  const [pruefung, setPruefung] = useState<any>(null)
+  const [basisListe, setBasisListe] = useState<any[]>([])
+  const [task, setTask] = useState<any>(null)
+  const [vorschau, setVorschau] = useState<any>(null)
+  const [frage, setFrage] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [fertig, setFertig] = useState(false)
+
+  const fotoLaden = () => api<any>('/profil/foto').then(setFoto).catch(() => {})
+  const pruefungLaden = () => api<any>('/profil/cv-aus-profil/vorpruefung').then(setPruefung).catch(() => {})
+  const vorschauLaden = () => api<any>('/profil/cv-aus-profil').then((v) => setVorschau(v.vorhanden ? v : null)).catch(() => {})
+  useEffect(() => { fotoLaden(); vorschauLaden() }, [])
+  // Die Vorprüfung hängt an Werdegang (Profil-Seite) und Name (Karte „Identität“, speichert eigenständig).
+  // Deshalb neu prüfen, wenn die Seite ihr Profil neu lädt, und wenn das Fenster wieder den Fokus bekommt.
+  useEffect(() => { pruefungLaden() }, [profilStand])
+  useEffect(() => {
+    const beiFokus = () => { pruefungLaden() }
+    window.addEventListener('focus', beiFokus)
+    return () => window.removeEventListener('focus', beiFokus)
+  }, [])
+  useEffect(() => { api<any[]>('/profil/cv-basis').then(setBasisListe).catch(() => {}) }, [stand])
+
+  useEffect(() => {
+    if (!task || !TASK_ACTIVE.includes(task.status)) return
+    const iv = setInterval(() => {
+      api<any>(`/tasks/${task.id}`).then((s) => {
+        setTask(s)
+        if (s.status === 'done') vorschauLaden()
+      }).catch(() => {})
+    }, 3000)
+    return () => clearInterval(iv)
+  }, [task?.id, task?.status])
+
+  const aktiv = !!task && TASK_ACTIVE.includes(task.status)
+  const fotoDa = !!foto?.vorhanden
+  const bereit = !!pruefung?.bereit
+  const hatBasis = basisListe.some((c) => c.sprache === sprache)
+
+  const erstellen = async () => {
+    setBusy(true); setErr(null); setFertig(false); setFrage(false)
+    try {
+      const r = await api<any>('/profil/cv-aus-profil', {
+        method: 'POST', body: JSON.stringify({ sprache, foto: fotoDa && fotoAn }),
+      })
+      setVorschau(null); setTask(r.task)
+    } catch (e: any) { setErr(e?.message || t('profil:cv_aus_profil.start_fehler')) }
+    finally { setBusy(false) }
+  }
+
+  const uebernehmen = async () => {
+    setBusy(true); setErr(null)
+    try {
+      await api('/profil/cv-aus-profil/uebernehmen', { method: 'POST' })
+      setVorschau(null); setTask(null); setFrage(false); setFertig(true)
+      onChanged()
+    } catch (e: any) { setErr(e?.message || t('profil:cv_aus_profil.uebernehmen_fehler')) }
+    finally { setBusy(false) }
+  }
+
+  const verwerfen = async () => {
+    setBusy(true); setErr(null)
+    try {
+      await api('/profil/cv-aus-profil', { method: 'DELETE' })
+      setVorschau(null); setTask(null); setFrage(false)
+    } catch (e: any) { setErr(e?.message || t('profil:cv_aus_profil.verwerfen_fehler')) }
+    finally { setBusy(false) }
+  }
+
+  const alt = vorschau?.ersetzt
+  const KNOPF = 'rounded-lg bg-brand-cyan px-3 py-1.5 text-sm font-medium text-brand-aufAktion hover:bg-brand-cyanHover disabled:cursor-not-allowed disabled:opacity-40'
+  const KNOPF_ZWEIT = 'rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40'
+
+  return (
+    <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+      <div>
+        <div className="text-sm font-semibold text-brand-navy">{t('profil:cv_aus_profil.titel')}</div>
+        <p className="text-xs text-slate-500">{t('profil:cv_aus_profil.erklaerung')}</p>
+      </div>
+
+      <ProfilFoto foto={foto} onChanged={fotoLaden} />
+
+      {fotoDa && (
+        <label className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={fotoAn} onChange={(e) => setFotoAn(e.target.checked)} />
+          {t('profil:cv_aus_profil.foto_im_cv')}
+        </label>
+      )}
+      {fotoDa && fotoAn && sprache === 'en' && (
+        <div className="text-xs text-slate-500">{t('profil:cv_aus_profil.foto_uk')}</div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-xs text-slate-600" htmlFor="cv-aus-profil-sprache">{t('profil:cv_aus_profil.sprache')}</label>
+        <select id="cv-aus-profil-sprache" className={INPUT} value={sprache} disabled={aktiv}
+          onChange={(e) => { setSprache(e.target.value); setFrage(false) }}>
+          {CV_ERSTELL_SPRACHEN.map((c) => <option key={c} value={c}>{cvLabel(c)}</option>)}
+        </select>
+        <button onClick={erstellen} disabled={!bereit || busy || aktiv} className={KNOPF}>
+          {pruefung ? t('profil:cv_aus_profil.erstellen') : t('profil:cv_aus_profil.pruefe')}
+        </button>
+      </div>
+
+      {pruefung && !bereit && (
+        <div className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
+          <div className="font-medium">{t('profil:cv_aus_profil.fehlt_titel')}</div>
+          <ul className="list-disc pl-4">
+            {(pruefung.fehlt || []).map((f: string, i: number) => <li key={i}>{f}</li>)}
+          </ul>
+          <div className="mt-1">{t('profil:cv_aus_profil.fehlt_verweis')}</div>
+          <button onClick={pruefungLaden} className="mt-1 font-medium text-brand-navy underline hover:no-underline">
+            {t('profil:cv_aus_profil.erneut_pruefen')}
+          </button>
+        </div>
+      )}
+      {pruefung && (pruefung.hinweise || []).length > 0 && (
+        <ul className="list-disc pl-4 text-xs text-slate-500">
+          {pruefung.hinweise.map((h: string, i: number) => <li key={i}>{h}</li>)}
+        </ul>
+      )}
+      {hatBasis && <div className="text-xs text-slate-500">{t('profil:cv_aus_profil.bleibt')}</div>}
+
+      {task && (
+        <div>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TASK_CHIP[task.status]}`}>{taskText(task.status)}</span>
+        </div>
+      )}
+      {task?.status === 'failed' && task.error && <div className="rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{task.error}</div>}
+      {fertig && <div className="text-xs text-emerald-700">{t('profil:cv_aus_profil.uebernommen')}</div>}
+
+      {vorschau && (
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="text-sm font-medium text-brand-navy">{t('profil:cv_aus_profil.vorschau_titel')}</div>
+          <div className="text-xs text-slate-600">
+            {t('profil:cv_aus_profil.vorschau_sprache', { sprache: cvLabel(vorschau.sprache) || String(vorschau.sprache).toUpperCase() })}
+            {' · '}{t('profil:cv_aus_profil.vorschau_stationen', { count: vorschau.stationen ?? 0 })}
+            {' · '}{vorschau.foto ? t('profil:cv_aus_profil.vorschau_foto_ja') : t('profil:cv_aus_profil.vorschau_foto_nein')}
+          </div>
+          {vorschau.warnung && <div className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">{vorschau.warnung}</div>}
+          {(vorschau.hinweise || []).length > 0 && (
+            <ul className="list-disc space-y-0.5 rounded bg-amber-50 py-1 pl-6 pr-2 text-xs text-amber-800">
+              {vorschau.hinweise.map((h: string, i: number) => <li key={i}>{h}</li>)}
+            </ul>
+          )}
+          <div className="flex flex-wrap gap-3 text-xs">
+            {/* Gleicher Pfad bei jedem Lauf: der Zeitstempel verhindert, dass der Browser eine alte Fassung zeigt. */}
+            <a href={`${artifactUrl(vorschau.docx_path)}&v=${encodeURIComponent(vorschau.erstellt_am || '')}`} target="_blank" rel="noreferrer" className="text-brand-cyan hover:underline">
+              {t('profil:cv_aus_profil.word_ansehen')}
+            </a>
+            {vorschau.pdf_path && (
+              <a href={`${artifactUrl(vorschau.pdf_path)}&v=${encodeURIComponent(vorschau.erstellt_am || '')}`} target="_blank" rel="noreferrer" className="text-brand-cyan hover:underline">
+                {t('profil:cv_aus_profil.pdf_ansehen')}
+              </a>
+            )}
+          </div>
+          {frage && alt ? (
+            <div role="alert" className="space-y-2 rounded-lg bg-white p-2 text-sm text-slate-700">
+              <div>{t('profil:cv_aus_profil.ersetzen_frage', { datum: datumDE(alt.updated_at), stationen: alt.stationen ?? '?' })}</div>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={uebernehmen} disabled={busy} className={KNOPF}>{t('profil:cv_aus_profil.ersetzen_ja')}</button>
+                <button onClick={() => setFrage(false)} disabled={busy} className={KNOPF_ZWEIT}>{t('profil:cv_aus_profil.abbrechen')}</button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => (alt ? setFrage(true) : uebernehmen())} disabled={busy} className={KNOPF}>
+                {t('profil:cv_aus_profil.uebernehmen')}
+              </button>
+              <button onClick={verwerfen} disabled={busy} className={KNOPF_ZWEIT}>{t('profil:cv_aus_profil.verwerfen')}</button>
+            </div>
+          )}
+        </div>
+      )}
+      {err && <div className="text-xs text-rose-600">{err}</div>}
+    </div>
+  )
+}
+
+function BasisCVs({ stand, profilStand, onChanged }: { stand: number; profilStand: number; onChanged: () => void }) {
   const [liste, setListe] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [file, setFile] = useState<File | null>(null)
@@ -710,6 +981,7 @@ function BasisCVs({ stand, onChanged }: { stand: number; onChanged: () => void }
           {liste.length === 0 && <div className="text-sm text-slate-400">{t('profil:basis_cv.leer')}</div>}
         </div>
       )}
+      <CvAusProfil stand={stand} profilStand={profilStand} onChanged={onChanged} />
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
         <input type="file" accept=".docx" onChange={(e) => setFile(e.target.files?.[0] || null)}
           className="text-xs text-slate-600 file:mr-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-slate-600 hover:file:bg-slate-50" />
@@ -832,7 +1104,9 @@ export default function Profil() {
   const [loading, setLoading] = useState(true)
   const [basisStand, setBasisStand] = useState(0)
 
-  const load = () => api<any>('/profil').then(setData).finally(() => setLoading(false))
+  // `profilStand` zählt jedes Neuladen des Profils, damit die Vorprüfung „Basis-CV erstellen“ mitzieht.
+  const [profilStand, setProfilStand] = useState(0)
+  const load = () => api<any>('/profil').then((d) => { setData(d); setProfilStand((n) => n + 1) }).finally(() => setLoading(false))
   useEffect(() => { load() }, [])
   const einlesen = useEinlesen(load)
   const basisGeaendert = () => setBasisStand((n) => n + 1)
@@ -858,7 +1132,7 @@ export default function Profil() {
       <Skills skills={data.skills} onChanged={load} />
       <Werdegang werdegang={data.werdegang} onChanged={load} />
       <Dateien dateien={data.dateien} onChanged={load} />
-      <BasisCVs stand={basisStand} onChanged={basisGeaendert} />
+      <BasisCVs stand={basisStand} profilStand={profilStand} onChanged={basisGeaendert} />
     </div>
   )
 }

@@ -9,8 +9,8 @@ Ziel: Job-Alert-Mails (LinkedIn, künftig Xing/Jobgether) → enthaltene Posting
 harte Grenzen + 1–5 bewerten → über den **normalen Ingest** als **Status "Neu"** in die zentrale DB
 (`data/bewerbung.sqlite`). Der Nutzer sichtet sie in der **Review-Ansicht**. **Kein Auto-Bewerben.**
 
-Läuft headless (Task/Runner) wie interaktiv. Der Gmail-Zugang ist **read-only** (`pipeline.gmail_client`
-kann nicht senden/labeln) und **kostenlos** — kein Budget-Guard. Die eigentliche Beurteilung
+Läuft headless (Task/Runner) wie interaktiv. Der Postfach-Zugang ist **read-only** (`pipeline.gmail_client`,
+Gmail oder IMAP je nach Einstellung, kann nicht senden/labeln) und **kostenlos** — kein Budget-Guard. Die eigentliche Beurteilung
 (Extraktion, Grenzen, Scoring) machst DU; das mechanische Einsammeln + der Einmal-Schutz kommen aus
 `pipeline.mail_alerts`, das Schreiben aus `pipeline.ingest`.
 
@@ -194,8 +194,10 @@ laufender Stellen und Papierkorb-Treffer werden weiter übersprungen.
 ### 7. Jede Mail als verarbeitet markieren (Einmal-Schutz)
 Nach dem Ingest **je Mail**:
 ```sh
-cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.mail_alerts done <gmail_message_id> --postings <n>
+cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.mail_alerts done '<gmail_message_id>' --postings <n>
 ```
+Die Kennung **immer in einfache Anführungszeichen** setzen und unverändert aus der Datei übernehmen: Bei einem
+IMAP-Postfach enthält sie selbst spitze Klammern (`'<abc@beispiel.de>'`), die die Shell sonst als Umleitung liest.
 `<n>` = Anzahl der aus dieser Mail extrahierten Stellen — **auch `0`** (Newsletter-Fehlfänge nicht
 ewig neu anfassen). Ohne diesen Schritt taucht die Mail beim nächsten `fetch` wieder auf.
 

@@ -231,8 +231,9 @@ Pro relevanter Mail eine Kategorie:
 Bei unklaren, statusverändernden Mails (Absage vs. Weiterkommen) den Volltext nachladen —
 nur für diese Mails, nicht pauschal:
 ```sh
-cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.gmail_client get <gmail_message_id>
+cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.gmail_client get '<gmail_message_id>'
 ```
+Die Kennung immer in einfache Anführungszeichen setzen: Bei IMAP enthält sie spitze Klammern (`'<abc@beispiel.de>'`).
 
 **⚠️ Der Absage-Mantel (Echtfall einer Firma, 30.07.2026):** „Thank you for your application"-
 Betreff + dankendes Snippet ist die KLASSISCHE Verpackung einer Absage — der „We regret to

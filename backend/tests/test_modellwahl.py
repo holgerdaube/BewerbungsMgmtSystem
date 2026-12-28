@@ -1,7 +1,7 @@
 """P2-51 (V6) und P2-59 — „KI-Modell je Funktion“: drei wählbare Aliase (opus/sonnet/haiku),
 Standard bleibt „sonnet“, Anzeigenamen nur noch im Backend gepflegt (`agent_runner.MODELLE`).
-Seit P2-59 ist Fable NICHT wählbar (Vorgabe 01.10.2026, Kosten: $10/$50 statt $4/$20 je
-Mio. Tokens bei Opus 5.5): `agent_runner.GESPERRTE_MODELLE` und `agent_runner.wirksames_modell()`.
+Seit P2-59 ist Fable NICHT wählbar (Vorgabe 01.10.2026, Kosten: $8/$40 statt $4/$20 je
+Mio. Tokens bei Opus 5.6): `agent_runner.GESPERRTE_MODELLE` und `agent_runner.wirksames_modell()`.
 
 Deckt ab:
   1. `GET /api/einstellungen` liefert `modell_optionen` mit genau opus/sonnet/haiku (Reihenfolge
@@ -97,9 +97,9 @@ def test_get_liefert_drei_modell_optionen_ohne_fable_und_standard_sonnet(session
     assert body["modell_standard"] == "sonnet"
     # Reihenfolge = Anzeigereihenfolge der Auswahl; die Namen nennen die heutige Version.
     assert body["modell_optionen"] == [
-        {"alias": "opus", "label": "Opus 5.5"},
-        {"alias": "sonnet", "label": "Sonnet 5.5"},
-        {"alias": "haiku", "label": "Haiku 4.5"},
+        {"alias": "opus", "label": "Opus 5.6"},
+        {"alias": "sonnet", "label": "Sonnet 5.6"},
+        {"alias": "haiku", "label": "Haiku 5.5"},
     ]
     assert "fable" not in json.dumps(body["modell_optionen"]).lower()
     # Frische Zeile: alle sechs Funktionen mit dem Standardmodell vorbelegt.
@@ -267,7 +267,7 @@ def test_wirksames_modell_laesst_erlaubte_aliase_durch(alias, capsys):
 
 
 @pytest.mark.parametrize("wert", [
-    None, "", "fable", "Fable", " fable ", "claude-fable-5-1", "claude-sonnet-5", "gpt5", 5, ["opus"],
+    None, "", "fable", "Fable", " fable ", "claude-fable-5-2", "claude-sonnet-5", "gpt5", 5, ["opus"],
 ])
 def test_wirksames_modell_faellt_bei_leer_gesperrt_und_unbekannt_auf_standard(wert):
     from app import agent_runner
@@ -366,3 +366,16 @@ def test_altwerte_opus_und_haiku_bleiben_gueltige_aliase(session, client):
     assert r.json()["modelle"]["company-fit"] == "haiku"
     assert "opus" in {o["alias"] for o in r.json()["modell_optionen"]}
     assert "haiku" in {o["alias"] for o in r.json()["modell_optionen"]}
+
+
+# ── 6. cv-aus-profil (P2-98) nutzt das Modell der Funktion „CV Match“ ────────────────────────
+def test_cv_aus_profil_nutzt_das_modell_von_cv_match(session, client):
+    _modelle_roh_setzen(session, client, {"cv-match": "opus", "ats-scan": "haiku"})
+
+    from app import agent_runner
+
+    assert agent_runner.modell_fuer_kind("cv-aus-profil") == "opus"
+    # Auch ein gesperrtes Fable erreicht diesen Lauf nie.
+    _modelle_roh_setzen(session, client, {"cv-match": "fable"})
+    assert agent_runner.modell_fuer_kind("cv-aus-profil") == "sonnet"
+    assert agent_runner.PROMPTS["cv-aus-profil"]["needs_params"] == ("sprache",)

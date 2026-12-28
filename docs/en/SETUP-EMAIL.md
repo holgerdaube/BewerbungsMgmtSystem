@@ -47,7 +47,7 @@ Your credentials are then stored only locally in
 never in the provider's cloud.
 
 **Known limits of Route A:** Only the inbox is searched (the system does not see archived/moved
-emails — leave application emails in the inbox until they have been processed);
+emails — leave application emails and job alert emails in the inbox until they have been processed);
 the results list shows no preview snippets.
 
 ---

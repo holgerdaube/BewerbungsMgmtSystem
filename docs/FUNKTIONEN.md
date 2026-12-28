@@ -19,7 +19,7 @@ Das BMS ist kostenlos und steht als Open Source unter der Apache License 2.0. Es
 
 ## Lebenslauf und Anschreiben
 
-- **Profil**: Hier pflegen Sie Positionierung, Fähigkeiten, Werdegang und Zeugnisse und laden Ihre Basis-Lebensläufe als Word-Datei hoch, deutsch und englisch. Ein LinkedIn-Datenexport füllt Fähigkeiten und Werdegang vor. Die Karte „Identität und Suchstrategie“ oben auf der Seite nimmt Name, Anschrift, Kontakt, Kurzprofil, Zielrolle und Rahmenbedingungen auf: Daraus entstehen der Briefkopf Ihrer Anschreiben und der Hintergrund für die KI.
+- **Profil**: Hier pflegen Sie Positionierung, Fähigkeiten, Werdegang und Zeugnisse und laden Ihre Basis-Lebensläufe als Word-Datei hoch, deutsch und englisch. Ein LinkedIn-Datenexport füllt Fähigkeiten und Werdegang vor. Haben Sie keinen Word-Lebenslauf, erstellt das BMS den Basis-CV aus Ihrem Profil, in einer von sechs Sprachen und auf Wunsch mit Foto oben rechts. Firmen, Zeiträume und Titel übernimmt es dabei unverändert aus Ihrem Werdegang. Die Karte „Identität und Suchstrategie“ oben auf der Seite nimmt Name, Anschrift, Kontakt, Kurzprofil, Zielrolle und Rahmenbedingungen auf: Daraus entstehen der Briefkopf Ihrer Anschreiben und der Hintergrund für die KI.
 - „CV-Match“ vergleicht Ihren Lebenslauf mit der Anzeige und erstellt ein Match-Dashboard sowie einen angepassten Entwurf. Das BMS erfindet nichts und nennt Anforderungen, die Ihr Lebenslauf nicht belegt.
 - Den Entwurf bearbeiten Sie im Textfenster. „CV erstellen“ erzeugt Word und PDF und prüft per ATS-Scan, ob Bewerbungssysteme den Lebenslauf lesen können.
 - „Anschreiben generieren“ schreibt ein Anschreiben für genau diese Firma. Den Text bearbeiten Sie danach selbst, „Word + PDF erzeugen“ erstellt die Dateien.
@@ -57,7 +57,7 @@ Das BMS ist kostenlos und steht als Open Source unter der Apache License 2.0. Es
 - **Task-Center**: Es protokolliert jeden KI-Lauf mit Status, Dauer und Kostenschätzung. Sie sehen einem Lauf live zu, brechen ihn ab oder starten ihn neu. Die Läufe gehen über Ihr eigenes Konto bei Claude oder ChatGPT.
 - **Budget**: Es zeigt, was kostenpflichtige Dienste verbrauchen, und begrenzt sie mit Tages- und Monatslimits. Ein hartes Limit blockiert weitere Aufrufe, ein weiches warnt nur.
 - In den **Einstellungen**, Karte „KI“, wählen Sie, ob die KI-Läufe mit Claude (Standard) oder mit ChatGPT laufen. ChatGPT ist eine Vorschau: Die Läufe ohne Mail sind erprobt, die Mail-Läufe und der Tageslauf noch nicht. Die Inhalte der Läufe gehen dann an OpenAI statt an Anthropic, und es gibt keine Budgetgrenze je Lauf, es gelten die Grenzen Ihres Abos.
-- In den **Einstellungen** wählen Sie je Funktion das KI-Modell: Opus 5.5, Sonnet 5.5 oder Haiku 4.5 (mit ChatGPT die Modelle von ChatGPT). Voreingestellt ist Sonnet 5.5.
+- In den **Einstellungen** wählen Sie je Funktion das KI-Modell: Opus 5.6, Sonnet 5.6 oder Haiku 5.5 (mit ChatGPT die Modelle von ChatGPT). Voreingestellt ist Sonnet 5.6.
 - Die **Coach-Site** (Einstellungen, Karte „Coach-Site“) zeigt Ihrem Coach den Stand auf einer passwortgeschützten Webseite, nur lesend und ohne E-Mails, Notizen, Gehälter und Kontakte. Dafür brauchen Sie eigenen Webspace. Unter Windows ist sie nicht verfügbar.
 
 ## Datensicherung und Updates

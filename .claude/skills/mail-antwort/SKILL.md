@@ -45,7 +45,7 @@ Mailtext in eine Datei schreiben, dann:
 ```sh
 cd backend && ~/.bewerbung_mgmt_venv/bin/python -m pipeline.gmail_client draft \
   --to "<from_addr der Mail>" --subject "Re: <subject>" --body-file ../data/tmp/mail-antwort.txt \
-  --in-reply-to <gmail_message_id>
+  --in-reply-to '<gmail_message_id>'
 ```
 `--in-reply-to` ist hier **immer** die `gmail_message_id` der beantworteten Mail — setzt
 `In-Reply-To`/`References` und hängt den Entwurf in den richtigen Thread (Mechanik in der

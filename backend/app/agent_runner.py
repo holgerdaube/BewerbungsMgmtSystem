@@ -295,6 +295,15 @@ PROMPTS = {
         # Ein neuer Versuch ist ein neuer Klick mit neuer Eingabe.
         "disallowed_tools": ["WebSearch", "WebFetch"],
     },
+    "cv-aus-profil": {
+        "label": "Basis-CV aus dem Profil erstellen", "template": "Basis-CV aus dem Profil erstellen, Sprache {sprache}",
+        "needs_job": False, "needs_params": ("sprache",), "headless": True, "timeout_s": 600,
+        # P2-98: Der Lauf liest nur die lokale API (pipeline/cv_aus_profil.py), kein Web. Modell der Funktion
+        # „CV Match“ (FUNKTION_KINDS). Kein Retry: Ein neuer Versuch ist ein neuer Klick, der die alte Vorschau
+        # verwirft. Bewusst nicht in _OHNE_AUSGABESPRACHE: Die Abschlussmeldung folgt der Oberfläche, der
+        # CV-Text der gewählten Bewerbungssprache.
+        "disallowed_tools": ["WebSearch", "WebFetch"],
+    },
     "beirat-persona": {
         "label": "Beiratsplatz neu besetzen",
         "template": "Besetze den Beiratsplatz {platz_id} neu mit {name} — Perspektive: {perspektive}",
@@ -991,18 +1000,18 @@ def _child_env(kind: str, anbieter: Optional[str] = None) -> tuple[dict, Optiona
 # unverändert als `modell_optionen`; die Oberfläche pflegt seit P2-51 keine eigene Kopie mehr
 # (vorher `frontend/src/api.ts`, doppelt und schon gedriftet: veralteter Anzeigename, `fable`
 # fehlte). Reihenfolge = Anzeigereihenfolge in der Oberfläche. Die Labels nennen die Version, auf
-# die der Kurzname in der installierten CLI heute zeigt (P2-59: `sonnet` → Sonnet 5.5); die App
+# die der Kurzname in der installierten CLI heute zeigt (P2-59: `sonnet` → Sonnet 5.6); die App
 # ruft die CLI weiter mit dem Kurznamen auf und pinnt keine Modell-ID.
 MODELLE = [
-    {"alias": "opus", "label": "Opus 5.5"},
-    {"alias": "sonnet", "label": "Sonnet 5.5"},
-    {"alias": "haiku", "label": "Haiku 4.5"},
+    {"alias": "opus", "label": "Opus 5.6"},
+    {"alias": "sonnet", "label": "Sonnet 5.6"},
+    {"alias": "haiku", "label": "Haiku 5.5"},
 ]
 MODELL_ALIASE = tuple(m["alias"] for m in MODELLE)
 MODELL_STANDARD = "sonnet"
 # P2-59 — REGEL: Fable ist nicht wählbar (Vorgabe vom 01.10.2026). Grund sind die Kosten:
-# Fable 5.1 kostet $10 Eingabe / $50 Ausgabe je Mio. Tokens, Opus 5.5 $4 / $20, Sonnet 5.5
-# $2 / $10 (Stand claude-api-Referenz 25.09.2026); für die Arbeit in diesem Programm ist das zu
+# Fable 5.2 kostet $8 Eingabe / $40 Ausgabe je Mio. Tokens, Opus 5.6 $4 / $20, Sonnet 5.6
+# $2 / $10 (Stand claude-api-Referenz 10.12.2026); für die Arbeit in diesem Programm ist das zu
 # teuer. Deshalb fehlt Fable in MODELLE (keine Auswahl), `main.py::_validiere_modelle` lehnt es
 # beim Speichern ab, und ein früher gespeicherter Wert läuft mit dem Standard
 # (`wirksames_modell`). Diese Liste hält fest, was bewusst draußen bleibt;
@@ -1011,7 +1020,7 @@ GESPERRTE_MODELLE = ("fable",)
 FUNKTION_KINDS = {
     "jobsuche":    ["jobsuche", "jobsuche-apify", "mail-jobsuche", "zielfirmen-sweep", "headhunter-suche"],
     "company-fit": ["firma-pruefen"],
-    "cv-match":    ["cv-match"],
+    "cv-match":    ["cv-match", "cv-aus-profil"],
     "ats-scan":    ["cv-erstellen"],
     "anschreiben": ["anschreiben-erstellen"],
     # "beirat" → Sonderpfad beirat_engine.py, KEIN agent_runner-kind (s. modell_fuer_beirat unten)

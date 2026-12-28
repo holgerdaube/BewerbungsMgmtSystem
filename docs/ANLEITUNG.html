@@ -166,7 +166,7 @@ Danach gilt:</p>
   „Identität und Suchstrategie“ deinen Namen speicherst.</li>
 </ul>
 <p><strong>Reihenfolge bei der Einrichtung:</strong> Erst die Beispieldaten entfernen, dann die Karte „Identität
-und Suchstrategie“ ausfüllen und den Basis-CV hochladen (beides im Abschnitt „Profil“ weiter unten,
+und Suchstrategie“ ausfüllen und den Basis-CV hochladen oder aus dem Profil erstellen (beides im Abschnitt „Profil“ weiter unten,
 Einzelheiten in <code>BMS_Install_MAC.md</code> bzw. <code>BMS_Install_Windows.md</code>, Abschnitt „Einrichten: Das
 BMS lernt Sie kennen“), danach erst den LinkedIn-Import. Der Import füllt nur
 Leeres, mit den Beispieldaten im Profil übernähme er deshalb deine Positionierung nicht. Hast du dein
@@ -677,6 +677,26 @@ schöpfen. Von oben nach unten:</p>
   nichts um, fasst bereits Einsortiertes nicht an.</li>
 <li><strong>Werdegang</strong> — Rollen, Ausbildung, Zertifizierungen als editierbare Blöcke.</li>
 <li><strong>Zertifikate &amp; Zeugnisse</strong> — Dateien anhängen, öffnen, löschen (→ Papierkorb).</li>
+<li><strong>Basis-CVs</strong> — deine Lebensläufe als Word-Datei, je Sprache einer. Daraus schneidet „CV-Match“ für jede
+  Stelle den Entwurf zu. Zwei Wege:</li>
+<li><strong>Hochladen:</strong> Sprache wählen, <code>.docx</code> auswählen, „Hochladen“. Das BMS zeigt, wie viele Stationen es
+    erkennt, und warnt gelb, wenn der Aufbau nicht passt.</li>
+<li><strong>Aus dem Profil erstellen:</strong> Sprache wählen (Deutsch, Englisch, Französisch, Italienisch, Spanisch,
+    Portugiesisch) und <strong>„Basis-CV erstellen“</strong> klicken. Die KI schreibt aus deinem Profil das Kurzprofil und
+    die Aufzählungen je Station, in der gewählten Sprache. Firma, Ort, Zeitraum, Jobtitel, Ausbildung und
+    Zertifikate übernimmt das BMS unverändert aus dem Werdegang, die KI kann sie nicht ändern. In einer anderen
+    Sprache als Deutsch ergänzt sie bei Jobtiteln, Zertifikaten und deutschen Abschlüssen nur die Übersetzung
+    in Klammern, zum Beispiel „Staplerschein (Forklift licence)“. Jede
+    Berufsstation kommt in den Lebenslauf, Einträge der Art „Projekt“ und „Sonstiges“ nicht. Steht im Text
+    eine Zahl, die nicht in deinem Profil steht, zeigt die Vorschau einen gelben Hinweis. Du siehst das
+    Ergebnis als Word- und PDF-Datei und klickst dann <strong>„Als Basis-CV übernehmen“</strong> oder „Verwerfen“. Ein
+    vorhandener Basis-CV dieser Sprache bleibt, bis du übernimmst, und landet dann im Papierkorb. Ohne Name in
+    der Karte „Identität“ und ohne mindestens eine Berufsstation mit Firma, Rolle und Beginn ist der Knopf
+    gesperrt. Gut wird der Lebenslauf, wenn deine Stationen eine Beschreibung haben: Ohne sie gibt es keine
+    Aufzählungen.</li>
+<li><strong>Foto:</strong> Lädst du ein Bewerbungsfoto hoch, schneidet das BMS es auf 3:4 zu und setzt es oben rechts in
+    den erstellten Lebenslauf. Mit dem Kästchen „Foto im Lebenslauf“ lässt du es je Lebenslauf weg, etwa für
+    Großbritannien, Irland oder die USA, wo ein Foto unüblich ist. Das Foto geht nie an die KI.</li>
 </ul>
 <p>Beide Import-Wege sind <strong>additiv und zerstörungsfrei</strong>: sie füllen nur Leeres und hängen an,
 überschreiben nie etwas, das du selbst gepflegt hast.</p>
@@ -728,14 +748,14 @@ von Hand zu editieren:</p>
   soll „Logged in using ChatGPT“ zeigen. Einen Schlüssel zum Einfügen und die Datei <code>agent.env</code> brauchst
   du dafür nicht. Gemini gibt es nicht, weil Googles Regeln das Abo in Apps nicht zulassen.</li>
 <li><strong>KI-Modell je Funktion</strong>: Für <strong>Jobsuche · Company Fit · Beirat · CV Match · ATS Scan ·
-  Anschreiben</strong> wählst du jeweils <strong>Opus 5.5</strong>, <strong>Sonnet 5.5</strong> oder <strong>Haiku 4.5</strong>, Standard ist
-  überall Sonnet 5.5. So setzt du das stärkere Modell gezielt dort ein, wo es sich lohnt. <strong>Fable</strong>
-  steht bewusst nicht zur Wahl, weil es zu teuer ist: Es kostet das Zweieinhalbfache von Opus 5.5
-  und das Fünffache von Sonnet 5.5. Hattest du es früher gewählt, arbeitet die Funktion jetzt mit
-  Sonnet 5.5, und die Einstellungen zeigen das auch so an. ⚠️ Die Wahl gilt für Läufe, die du
+  Anschreiben</strong> wählst du jeweils <strong>Opus 5.6</strong>, <strong>Sonnet 5.6</strong> oder <strong>Haiku 5.5</strong>, Standard ist
+  überall Sonnet 5.6. So setzt du das stärkere Modell gezielt dort ein, wo es sich lohnt. <strong>Fable</strong>
+  steht bewusst nicht zur Wahl, weil es zu teuer ist: Es kostet das Doppelte von Opus 5.6
+  und das Vierfache von Sonnet 5.6. Hattest du es früher gewählt, arbeitet die Funktion jetzt mit
+  Sonnet 5.6, und die Einstellungen zeigen das auch so an. ⚠️ Die Wahl gilt für Läufe, die du
   <strong>über die App-Buttons oder das Task-Center</strong> startest. Tippst du einen Skill von Hand in der
   Claude-Session, zählt weiterhin das dort eingestellte Modell. Läufe ohne eigene Auswahl, etwa
-  E-Mail-Check, Gesprächs-Auswertung und Absagen-Analyse, laufen immer mit Sonnet 5.5, nicht mit dem
+  E-Mail-Check, Gesprächs-Auswertung und Absagen-Analyse, laufen immer mit Sonnet 5.6, nicht mit dem
   Standardmodell deiner Claude-Installation. Hast du ChatGPT gewählt, stehen hier statt Opus, Sonnet
   und Haiku die Modelle von ChatGPT zur Wahl. Die Stufe je Funktion bleibt beim Wechsel der KI erhalten.</li>
 <li><strong>Drei Plan-Karten A / B / C</strong> — je ein frei benennbares Label, ein Aktiv-Schalter und Chip-Listen
@@ -1164,4 +1184,4 @@ starten.</p>
   das BMS die Fremdangebote der Seite für den Anzeigentext halten: Prüfe den Text im Job-Detail, bevor du Unterlagen erzeugst.</li>
 </ul></section>
 </div></body></html>
-<!-- docs_render quelle=ANLEITUNG.md sha256=a6d155c7cedf27559a75fc8267b5eee1d0bbc3e3dd0a5374b563cdeb56821491 -->
+<!-- docs_render quelle=ANLEITUNG.md sha256=fe73dd8b7a8ef5beb64a1690581463253bb03586beb667101a589913e893042e -->

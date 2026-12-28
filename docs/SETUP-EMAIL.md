@@ -47,7 +47,7 @@ Die Zugangsdaten liegen danach ausschließlich lokal in
 nie in einer Cloud des Anbieters.
 
 **Bekannte Grenzen von Weg A:** Durchsucht wird nur der Posteingang (archivierte/verschobene
-Mails sieht das System nicht — Bewerbungs-Mails bis zur Verarbeitung im Posteingang lassen);
+Mails sieht das System nicht — Bewerbungs-Mails und Job-Alert-Mails bis zur Verarbeitung im Posteingang lassen);
 die Trefferliste zeigt keine Vorschau-Schnipsel.
 
 ---

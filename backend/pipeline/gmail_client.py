@@ -443,6 +443,30 @@ def cmd_get(message_id: str) -> dict:
     return rec
 
 
+def cmd_get_viele(message_ids: list) -> list:
+    """Mehrere Mails im Volltext, je Record wie `cmd_get` plus `html` (roher HTML-Teil oder "").
+
+    Fuer Aufrufer, die die LINKS einer Mail brauchen (`pipeline.mail_alerts`): `body` ist von Markup
+    befreit, die Adressen stehen nur noch im HTML. Eine Verbindung fuer alle Mails. Wie die anderen
+    Verben laeuft auch dieses ueber die Provider-Weiche; wer stattdessen `_client`/`_get` direkt
+    aufruft, schliesst IMAP-Nutzer aus."""
+    if not message_ids:
+        return []
+    if _provider() == "imap":
+        from pipeline import imap_mail
+        return imap_mail.cmd_get_viele(message_ids)
+    creds = _creds()
+    out = []
+    with _client(creds) as cl:
+        me = _get(cl, "/profile").get("emailAddress", "")
+        for mid in message_ids:
+            msg = _get(cl, f"/messages/{mid}", format="full")
+            payload = msg.get("payload", {})
+            out.append({**_record(msg, me), "body": _body_text(payload),
+                        "html": _erster_teil(payload, "text/html")})
+    return out
+
+
 def cmd_draft(to: str, subject: str, body: str, in_reply_to=None) -> dict:
     """Legt einen ENTWURF an. Es gibt in diesem Modul keinen Weg, ihn abzuschicken."""
     if not to or not to.strip():

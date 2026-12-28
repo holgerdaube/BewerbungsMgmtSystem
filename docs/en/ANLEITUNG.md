@@ -78,7 +78,7 @@ After that, the following applies:
   “Identity and search strategy” card.
 
 **Order of setup:** First remove the sample data, then fill in the “Identity
-and search strategy” card and upload the base CV (both in the “Profile” section further down,
+and search strategy” card and upload the base CV or create it from your profile (both in the “Profile” section further down,
 details in `BMS_Install_MAC.en.md` or `BMS_Install_Windows.en.md`, section “Setup: BMS
 gets to know you”), and only then the LinkedIn import. The import only fills
 empty fields; with the sample data in the profile it would therefore not take over your positioning. If you
@@ -550,6 +550,25 @@ draw on. From top to bottom:
   nothing, does not touch anything already sorted.
 - **Career history** — roles, education, certifications as editable blocks.
 - **Certificates and references** — attach, open, delete files (→ bin).
+- **Base CVs** — your CVs as Word files, one per language. “CV match” tailors the draft for each job from
+  them. Two ways:
+  - **Upload:** choose the language, select a `.docx`, “Upload”. The BMS shows how many positions it
+    recognises and shows a yellow warning if the layout does not fit.
+  - **Create from your profile:** choose the language (German, English, French, Italian, Spanish,
+    Portuguese) and click **“Create base CV”**. The AI writes the summary and the bullet points for each
+    position from your profile, in the chosen language. Company, location, dates, job title, education and
+    certifications come unchanged from your career history; the AI cannot change them. In a language other
+    than German it only adds the translation in brackets to job titles, certifications and German degrees,
+    for example “Staplerschein (Forklift licence)”. Every position goes
+    into the CV, entries of the type “Project” and “Other” do not. If the text contains a number that is not
+    in your profile, the preview shows a yellow note. You see the result as a Word and PDF file and then
+    click **“Adopt as base CV”** or “Discard”. An existing base CV in this language stays until you adopt
+    and then goes to the bin. Without a name in the “Identity” card and without at least one position with
+    company, role and start date, the button is locked. The CV gets good when your positions have a
+    description: without one there are no bullet points.
+  - **Photo:** If you upload an application photo, the BMS crops it to 3:4 and places it at the top right of
+    the generated CV. With the “Photo in CV” checkbox you leave it out for a given CV, for example for the UK,
+    Ireland or the US, where a photo is unusual. The photo never goes to the AI.
 
 Both import ways are **additive and non-destructive**: they only fill empty fields and append,
 and never overwrite anything you have maintained yourself.
@@ -601,14 +620,14 @@ by hand:
   should show “Logged in using ChatGPT”. You do not need a key to paste in or the file `agent.env`
   for this. There is no Gemini, because Google’s rules do not allow the subscription in apps.
 - **AI model per function**: For **Job search · Company fit · Advisory Board · CV match · ATS scan ·
-  Cover letter** you choose **Opus 5.5**, **Sonnet 5.5** or **Haiku 4.5** in each case; the default is
-  Sonnet 5.5 everywhere. That way you use the stronger model specifically where it pays off. **Fable**
-  is deliberately not available, because it is too expensive: It costs two and a half times Opus 5.5
-  and five times Sonnet 5.5. If you had chosen it earlier, the function now works with
-  Sonnet 5.5, and Settings shows it that way. ⚠️ The choice applies to runs you start
+  Cover letter** you choose **Opus 5.6**, **Sonnet 5.6** or **Haiku 5.5** in each case; the default is
+  Sonnet 5.6 everywhere. That way you use the stronger model specifically where it pays off. **Fable**
+  is deliberately not available, because it is too expensive: It costs twice as much as Opus 5.6
+  and four times as much as Sonnet 5.6. If you had chosen it earlier, the function now works with
+  Sonnet 5.6, and Settings shows it that way. ⚠️ The choice applies to runs you start
   **via the app buttons or the Task Centre**. If you type a skill by hand in the
   Claude session, the model set there still counts. Runs without a choice of their own, such as
-  Email check, conversation analysis and rejection analysis, always run with Sonnet 5.5, not with the
+  Email check, conversation analysis and rejection analysis, always run with Sonnet 5.6, not with the
   default model of your Claude installation. If you have chosen ChatGPT, the models of ChatGPT are offered here instead of Opus, Sonnet
   and Haiku. The level for each function is kept when you switch AI.
 - **Three plan cards A / B / C** — each with a freely nameable label, an active switch and chip lists

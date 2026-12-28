@@ -820,6 +820,13 @@ BMS does not invent a CV. It takes your existing one as a basis and tailors it f
 job. Upload it as a Word file (`.docx`): In the interface under “Profile”, right at the bottom
 in the area “Base CVs”, choose the language, then the file, and click “Upload”.
 
+If you have no CV as a Word file, BMS creates it from your profile. First fill in your career
+history and skills, for example with the LinkedIn import further down. Then choose the language in the
+area “Base CVs” and click “Create base CV”. BMS takes companies, dates and titles unchanged from your
+career history; the AI only writes the summary and the bullet points. An application photo you upload
+there appears at the top right. You see the result as a Word and PDF file and adopt it with “Adopt as
+base CV”.
+
 Upload a German and an English version. BMS picks the suitable one itself, depending on the job posting.
 If you only apply in German, the English version may be a copy of the
 German one, but it must exist.
@@ -889,10 +896,10 @@ order:
 3. “Search portals”: Six common portals are preset and switched on. You can switch
    individual ones off or add two of your own. The portals are aimed at Germany; outside Germany,
    use the free rows, LinkedIn alerts and the target companies.
-4. “AI model per function”: The choices are Opus 5.5, Sonnet 5.5 and Haiku 4.5, and the default is
-   Sonnet 5.5. The default is fine for everyday use; you do not need to change anything here. BMS
-   deliberately does not offer the model Fable because it is too expensive: It costs two and a half times as much as
-   Opus 5.5 and five times as much as Sonnet 5.5. If you have chosen ChatGPT as the AI, the models
+4. “AI model per function”: The choices are Opus 5.6, Sonnet 5.6 and Haiku 5.5, and the default is
+   Sonnet 5.6. The default is fine for everyday use; you do not need to change anything here. BMS
+   deliberately does not offer the model Fable because it is too expensive: It costs twice as much as
+   Opus 5.6 and four times as much as Sonnet 5.6. If you have chosen ChatGPT as the AI, the models
    of ChatGPT are offered there, and the default is the middle tier.
 
 ### Search area in the job list

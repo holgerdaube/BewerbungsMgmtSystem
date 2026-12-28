@@ -19,7 +19,7 @@ The BMS is free and open source under the Apache License 2.0. It needs no licenc
 
 ## CV and cover letter
 
-- **Profile**: Here you maintain positioning, skills, career history and references, and upload your base CVs as a Word file, in German and English. A LinkedIn data export pre-fills skills and career history. The “Identity and search strategy” card at the top of the page takes your name, address, contact details, short profile, target role and constraints: they make up the letterhead of your cover letters and the background for the AI.
+- **Profile**: Here you maintain positioning, skills, career history and references, and upload your base CVs as a Word file, in German and English. A LinkedIn data export pre-fills skills and career history. If you have no CV in Word, the BMS creates the base CV from your profile, in one of six languages and with a photo at the top right if you like. It takes companies, dates and titles unchanged from your career history. The “Identity and search strategy” card at the top of the page takes your name, address, contact details, short profile, target role and constraints: they make up the letterhead of your cover letters and the background for the AI.
 - “CV match” compares your CV with the posting and creates a match dashboard and a tailored draft. The BMS invents nothing and names requirements that your CV does not support.
 - You edit the draft in the text window. “Create CV” produces Word and PDF and uses an ATS scan to check whether application systems can read the CV.
 - “Generate cover letter” writes a cover letter for exactly this company. You then edit the text yourself, “Create Word + PDF” produces the files.
@@ -57,7 +57,7 @@ The BMS is free and open source under the Apache License 2.0. It needs no licenc
 - **Task Centre**: It logs every AI run with status, duration and cost estimate. You watch a run live, cancel it or restart it. The runs go through your own account with Claude or ChatGPT.
 - **Budget**: It shows what paid services use and limits them with daily and monthly limits. A hard limit blocks further calls, a soft one only warns.
 - In **Settings**, “AI” card, you choose whether the AI runs use Claude (default) or ChatGPT. ChatGPT is a preview: the runs without email are tested, the mail runs and the daily run not yet. The content of the runs then goes to OpenAI instead of Anthropic, and there is no budget limit per run; the limits of your subscription apply.
-- In **Settings** you choose the AI model for each function: Opus 5.5, Sonnet 5.5 or Haiku 4.5 (with ChatGPT, the ChatGPT models). Sonnet 5.5 is preset.
+- In **Settings** you choose the AI model for each function: Opus 5.6, Sonnet 5.6 or Haiku 5.5 (with ChatGPT, the ChatGPT models). Sonnet 5.6 is preset.
 - The **coach site** (Settings, “Coach site” card) shows your coach the current state on a password-protected web page, read-only and without emails, notes, salaries and contacts. You need your own web space for it. It is not available on Windows.
 
 ## Backups and updates

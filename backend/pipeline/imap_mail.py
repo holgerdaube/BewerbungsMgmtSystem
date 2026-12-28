@@ -8,7 +8,8 @@ Gmail-Codepfad oder hierher. Dieses Modul kennt AUSSCHLIESSLICH Stdlib (`imaplib
 keine dritte Mail-Bibliothek.
 
 SICHERHEITSGARANTIE (identisch zu gmail_client.py, s. dortiger Modul-Docstring):
-    Es gibt genau drei Verben: `cmd_search`, `cmd_get`, `cmd_draft`. Kein Senden, kein
+    Es gibt genau drei Verben: `cmd_search`, `cmd_get` (für mehrere Mails auf einmal:
+    `cmd_get_viele`, ebenfalls nur lesend), `cmd_draft`. Kein Senden, kein
     Löschen, kein Labeln — nicht abgeschaltet, sondern nicht vorhanden. `cmd_draft` legt
     einen Entwurf AUSSCHLIESSLICH per IMAP APPEND mit `\\Draft`-Flag im konfigurierten
     Entwürfe-Ordner ab. Dieses Modul importiert NIRGENDS `smtplib` — das ist Bestandteil des
@@ -455,6 +456,20 @@ def _decode_part(part) -> str:
         return raw.decode("utf-8", errors="replace")
 
 
+def _textteile(msg) -> tuple:
+    """Erster text/plain- und erster text/html-Teil, dekodiert (None, wenn es ihn nicht gibt)."""
+    plain, html_body = None, None
+    for part in msg.walk():          # liefert bei einer einteiligen Mail genau diese selbst
+        if part.is_multipart():
+            continue
+        ctype = part.get_content_type()
+        if ctype == "text/plain" and plain is None:
+            plain = _decode_part(part)
+        elif ctype == "text/html" and html_body is None:
+            html_body = _decode_part(part)
+    return plain, html_body
+
+
 def _body_text_from_message(msg) -> str:
     """Bevorzugt text/plain, faellt auf text/html zurueck (dann per `_entkleiden` von Markup
     befreit) — dieselbe Präferenz wie `gmail_client._body_text`.
@@ -464,22 +479,7 @@ def _body_text_from_message(msg) -> str:
     Anlass, Mass und Messung stehen bei `gmail_client._alternative_waehlen`; die Pruefung wird
     von dort IMPORTIERT statt kopiert, damit die beiden Provider nicht auseinanderlaufen und
     dieselbe Mail je nach Abrufweg unterschiedlich ausgewertet wird."""
-    plain, html_body = None, None
-    if msg.is_multipart():
-        for part in msg.walk():
-            if part.is_multipart():
-                continue
-            ctype = part.get_content_type()
-            if ctype == "text/plain" and plain is None:
-                plain = _decode_part(part)
-            elif ctype == "text/html" and html_body is None:
-                html_body = _decode_part(part)
-    else:
-        ctype = msg.get_content_type()
-        if ctype == "text/plain":
-            plain = _decode_part(msg)
-        elif ctype == "text/html":
-            html_body = _decode_part(msg)
+    plain, html_body = _textteile(msg)
     if plain and html_body:
         from pipeline.gmail_client import _ist_stummel
         html_text = _entkleiden(html_body)
@@ -512,9 +512,7 @@ def cmd_search(query: str, max_results: int) -> list:
     n = max(1, min(int(max_results), MAX_HARD))
     imap = _connect(settings)
     try:
-        typ, _data = imap.select(_mailbox_arg("INBOX"), readonly=True)
-        if typ != "OK":
-            _die("IMAP: Posteingang (INBOX) konnte nicht ausgewaehlt werden.")
+        _posteingang_waehlen(imap)
         uids = _cap_pool(_search_uids(imap, parsed), n)
         records = [_fetch_header_record(imap, uid, settings) for uid in uids]
     finally:
@@ -533,6 +531,24 @@ def _find_uid_by_message_id(imap: imaplib.IMAP4, message_id: str) -> "bytes | No
     return ids[0] if ids else None
 
 
+def _posteingang_waehlen(imap: imaplib.IMAP4) -> None:
+    typ, _data = imap.select(_mailbox_arg("INBOX"), readonly=True)
+    if typ != "OK":
+        _die("IMAP: Posteingang (INBOX) konnte nicht ausgewaehlt werden.")
+
+
+def _volltext_laden(imap: imaplib.IMAP4, message_id: str) -> tuple:
+    """(Nachricht, None) oder (None, Meldung) — der Aufrufer entscheidet, ob das ein Abbruch ist."""
+    uid = _find_uid_by_message_id(imap, message_id)
+    if uid is None:
+        return None, f"IMAP: Nachricht mit Message-ID {message_id!r} nicht gefunden (INBOX)."
+    typ, data = imap.uid("FETCH", uid, "(BODY.PEEK[])")
+    if typ != "OK" or not data or not data[0]:
+        return None, f"IMAP: Nachricht {message_id!r} konnte nicht geladen werden."
+    raw = data[0][1] if isinstance(data[0], tuple) else b""
+    return email.message_from_bytes(raw), None
+
+
 def cmd_get(message_id: str) -> dict:
     if not message_id or not message_id.strip():
         _die("message_id ist Pflicht.")
@@ -540,22 +556,38 @@ def cmd_get(message_id: str) -> dict:
     _require_imap_settings(settings)
     imap = _connect(settings)
     try:
-        typ, _data = imap.select(_mailbox_arg("INBOX"), readonly=True)
-        if typ != "OK":
-            _die("IMAP: Posteingang (INBOX) konnte nicht ausgewaehlt werden.")
-        uid = _find_uid_by_message_id(imap, message_id)
-        if uid is None:
-            _die(f"IMAP: Nachricht mit Message-ID {message_id!r} nicht gefunden (INBOX).")
-        typ, data = imap.uid("FETCH", uid, "(BODY.PEEK[])")
-        if typ != "OK" or not data or not data[0]:
-            _die(f"IMAP: Nachricht {message_id!r} konnte nicht geladen werden.")
-        raw = data[0][1] if isinstance(data[0], tuple) else b""
+        _posteingang_waehlen(imap)
+        msg, fehler = _volltext_laden(imap, message_id)
     finally:
         _safe_logout(imap)
-    msg = email.message_from_bytes(raw)
+    if msg is None:
+        _die(fehler)
     rec = _record_from_headers(msg, settings)
     rec["body"] = _body_text_from_message(msg)
     return rec
+
+
+def cmd_get_viele(message_ids: list) -> list:
+    """IMAP-Seite von `gmail_client.cmd_get_viele`: je Mail Record, `body` und roher HTML-Teil `html`,
+    alles ueber EINE Verbindung (ein Login je Mail bremsen manche Anbieter aus). Eine Mail, die seit
+    der Suche verschoben oder geloescht wurde, wird mit Hinweis auf stderr uebersprungen."""
+    settings = load_settings()
+    _require_imap_settings(settings)
+    out = []
+    imap = _connect(settings)
+    try:
+        _posteingang_waehlen(imap)
+        for mid in message_ids:
+            msg, fehler = _volltext_laden(imap, mid)
+            if msg is None:
+                print(fehler, file=sys.stderr)
+                continue
+            # Die Kennung der Anfrage bleibt der Schluessel, auch wenn der Server sie anders umbricht.
+            out.append({**_record_from_headers(msg, settings), "gmail_message_id": mid,
+                        "body": _body_text_from_message(msg), "html": _textteile(msg)[1] or ""})
+    finally:
+        _safe_logout(imap)
+    return out
 
 
 # Domain fuer die Message-ID, wenn sich aus den Einstellungen keine ableiten laesst (P2-46).

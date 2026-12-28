@@ -818,6 +818,13 @@ Das BMS erfindet keinen Lebenslauf. Es nimmt Ihren vorhandenen als Grundlage und
 Stelle an. Laden Sie ihn als Word-Datei (`.docx`) hoch: In der Oberfläche unter „Profil“, ganz unten
 im Bereich „Basis-CVs“, wählen Sie die Sprache, dann die Datei, und klicken auf „Hochladen“.
 
+Haben Sie keinen Lebenslauf als Word-Datei, erstellt das BMS ihn aus Ihrem Profil. Füllen Sie dafür
+zuerst Werdegang und Fähigkeiten, etwa über den LinkedIn-Import weiter unten. Dann wählen Sie im
+Bereich „Basis-CVs“ die Sprache und klicken auf „Basis-CV erstellen“. Firmen, Zeiträume und Titel
+übernimmt das BMS unverändert aus Ihrem Werdegang, die KI schreibt nur Kurzprofil und Aufzählungen.
+Ein Bewerbungsfoto, das Sie dort hochladen, steht oben rechts. Sie sehen das Ergebnis als Word- und
+PDF-Datei und übernehmen es mit „Als Basis-CV übernehmen“.
+
 Laden Sie eine deutsche und eine englische Fassung hoch. Das BMS wählt je nach Stellenanzeige
 selbst die passende. Bewerben Sie sich nur auf Deutsch, darf die englische Fassung eine Kopie der
 deutschen sein, sie muss aber vorhanden sein.
@@ -887,10 +894,10 @@ Reihenfolge durch:
 3. „Suchportale“: Sechs gängige Portale sind vorbelegt und eingeschaltet. Sie können einzelne
    abschalten oder zwei eigene ergänzen. Die Portale sind auf Deutschland ausgerichtet; außerhalb helfen
    die freien Zeilen, LinkedIn-Alerts und die Zielfirmen.
-4. „KI-Modell je Funktion“: Zur Wahl stehen Opus 5.5, Sonnet 5.5 und Haiku 4.5, voreingestellt ist
-   Sonnet 5.5. Die Voreinstellung passt für den Alltag, hier müssen Sie nichts ändern. Das Modell
-   Fable bietet das BMS bewusst nicht an, weil es zu teuer ist: Es kostet das Zweieinhalbfache von
-   Opus 5.5 und das Fünffache von Sonnet 5.5. Haben Sie ChatGPT als KI gewählt, stehen dort die Modelle
+4. „KI-Modell je Funktion“: Zur Wahl stehen Opus 5.6, Sonnet 5.6 und Haiku 5.5, voreingestellt ist
+   Sonnet 5.6. Die Voreinstellung passt für den Alltag, hier müssen Sie nichts ändern. Das Modell
+   Fable bietet das BMS bewusst nicht an, weil es zu teuer ist: Es kostet das Doppelte von
+   Opus 5.6 und das Vierfache von Sonnet 5.6. Haben Sie ChatGPT als KI gewählt, stehen dort die Modelle
    von ChatGPT zur Wahl, voreingestellt ist die mittlere Stufe.
 
 ### Suchbereich in der Jobliste

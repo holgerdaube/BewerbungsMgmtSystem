@@ -3206,7 +3206,8 @@ _ARTEFAKT_ORDNER = {
     "data/transcripts": _BERICHT | {".md"},     # Transkript-Report und Rohtext
     "data/job_files": _HOCHGELADEN,             # Dateien am Job, auch Transkript-Uploads
     "data/profil/dateien": _HOCHGELADEN,        # Dateien im Profil
-    "data/cv_basis": _WORD_PDF,                 # Basis-CVs und entwuerfe/
+    "data/cv_basis": _WORD_PDF,                 # Basis-CVs, entwuerfe/ und vorschau/ (P2-98)
+    "data/profil/foto": {".jpg", ".jpeg", ".png"},   # Foto für den Basis-CV aus dem Profil (P2-98)
     "data/tmp": _WORD_PDF,                      # CV-Entwürfe aus Skill-Läufen, sonst Ablage
     "outputs/cv": _WORD_PDF,
     "outputs/cv_entwuerfe": _WORD_PDF,
@@ -4377,9 +4378,24 @@ def _cv_struktur(quelle):
     # sprachabhaengig, ein franzoesischer Lebenslauf faende gar keine. Die Ausbildungszeilen
     # (zwei von vierzehn) tragen nie einen Titel — bei einer sauberen v10-Datei sind es 12 von 14
     # und damit weit ueber der Schwelle, bei einer v7-Datei 0 von 14.
-    tab_zeilen = [i for i, p in enumerate(absaetze) if cv_export._ist_stationsstart(p)]
-    mit_titel = sum(1 for i in tab_zeilen
-                    if i + 1 < len(absaetze) and cv_export._ist_stationstitel(absaetze[i + 1]))
+    #
+    # E8 (P2-98): Nur Tab-Zeilen, hinter denen ein Titel stehen KÖNNTE, zählen für den Anteil. Folgt auf
+    # die Tab-Zeile eine weitere Tab-Zeile (Ausbildung: Abschluss und Institution in einer Zeile,
+    # mehrere untereinander), eine Überschrift oder das Dokumentende, ist sie eine einzeilige Station
+    # ohne Titel und kein Fehler. Sonst warnte das BMS fälschlich, sobald ein Profil mehr
+    # Ausbildungs- als Berufseinträge hat. Das v7-Muster (Firmenbeschreibung zwischen Firma und Titel)
+    # bleibt rot: Dort folgt auf die Tab-Zeile ein normaler Absatz, aber kein Titel.
+    def _titel_moeglich(i):
+        if i + 1 >= len(absaetze):
+            return False
+        naechster = absaetze[i + 1]
+        if cv_export._ist_stationsstart(naechster):
+            return False
+        return not (naechster.style is not None and naechster.style.name.startswith("Heading"))
+
+    tab_zeilen = [i for i, p in enumerate(absaetze)
+                  if cv_export._ist_stationsstart(p) and _titel_moeglich(i)]
+    mit_titel = sum(1 for i in tab_zeilen if cv_export._ist_stationstitel(absaetze[i + 1]))
 
     warnung = None
     if stationen == 0:
@@ -4703,6 +4719,156 @@ async def profil_linkedin_uebernehmen(session: Session = Depends(get_session)):
 def profil_linkedin_verwerfen():
     from pipeline import linkedin_text
     linkedin_text.verwerfen()
+    return {"ok": True}
+
+
+# ── Profil — Basis-CV aus dem Profil erstellen (P2-98) ──────────────────────────
+# Die Logik steht in pipeline/cv_aus_profil.py; die Endpunkte reichen nur durch. Die Vorschau
+# (Word, PDF, stand.json) liegt in data/cv_basis/vorschau/ und berührt die Basis-CVs erst beim Übernehmen.
+@app.get("/api/profil/cv-aus-profil/vorpruefung")
+def cv_aus_profil_vorpruefung(session: Session = Depends(get_session)):
+    from pipeline import cv_aus_profil
+    return cv_aus_profil.vorpruefung(session)
+
+
+@app.post("/api/profil/cv-aus-profil")
+async def cv_aus_profil_starten(payload: dict, session: Session = Depends(get_session)):
+    """Startet den Lauf `cv-aus-profil`. Die Sprache und der Fotowunsch bleiben in `stand.json`, der Lauf bekommt
+    nur die Sprache als Parameter. Erst prüfen (Eingabe, Vorprüfung, Doppellauf, Tagesbudget), dann die alte
+    Vorschau verwerfen: Ein abgewiesener Start lässt eine vorhandene Vorschau stehen."""
+    from pipeline import cv_aus_profil
+    sprache = str((payload or {}).get("sprache") or "").strip().lower()
+    if sprache not in cv_aus_profil.sprachen():
+        raise HTTPException(422, tx("Sprache muss eine der Bewerbungssprachen sein: {liste}",
+                                    liste=", ".join(cv_aus_profil.sprachen())))
+    pruefung = cv_aus_profil.vorpruefung(session)
+    if not pruefung["bereit"]:
+        raise HTTPException(422, tx("Der Basis-CV lässt sich noch nicht erstellen: {fehlt}",
+                                    fehlt=" ".join(pruefung["fehlt"])))
+    _guard_tagesbudget(session)
+    _guard_doppellauf(session, ["cv-aus-profil"], None)
+    cv_aus_profil.starten(sprache, bool((payload or {}).get("foto")))
+    try:
+        task_dto = await create_task({"kind": "cv-aus-profil", "params": {"sprache": sprache}}, session)
+    except HTTPException:
+        cv_aus_profil.verwerfen()
+        raise
+    return {"task_id": task_dto["id"], "task": task_dto}
+
+
+@app.get("/api/profil/cv-aus-profil/quelle")
+def cv_aus_profil_quelle(session: Session = Depends(get_session)):
+    """Für den Lauf: die Profildaten in der Sprache des laufenden Auftrags, ohne Name, Kontakt und Foto."""
+    from pipeline import cv_aus_profil
+    lauf = cv_aus_profil.stand()
+    if not lauf:
+        raise HTTPException(404, tx("Es läuft kein Auftrag für einen Basis-CV aus dem Profil."))
+    return cv_aus_profil.quelle(session, lauf["sprache"])
+
+
+@app.post("/api/profil/cv-aus-profil/entwurf")
+def cv_aus_profil_entwurf(payload: dict, session: Session = Depends(get_session)):
+    """Für den Lauf: der Textentwurf. Bei Formfehlern 422 mit der Liste, die der Skill korrigiert."""
+    from pipeline import cv_aus_profil
+    try:
+        return cv_aus_profil.entwurf_annehmen(payload, session)
+    except cv_aus_profil.EingabeFehler as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/profil/cv-aus-profil")
+def cv_aus_profil_vorschau():
+    from pipeline import cv_aus_profil
+    daten = cv_aus_profil.stand()
+    if not cv_aus_profil.fertig(daten):
+        return {"vorhanden": False}
+    sprache = daten["sprache"]
+    docx = cv_aus_profil.vorschau_ordner() / f"base_{sprache}.docx"
+    pdf = cv_aus_profil.vorschau_ordner() / f"base_{sprache}.pdf"
+    stationen, warnung = _cv_struktur(docx)
+    vorhanden = _PROJECT_ROOT / _CV_BASIS_DIR_REL / f"base_{sprache}.docx"
+    return {"vorhanden": True, "sprache": sprache,
+            "docx_path": f"{cv_aus_profil.VORSCHAU_REL}/{docx.name}",
+            "pdf_path": f"{cv_aus_profil.VORSCHAU_REL}/{pdf.name}" if pdf.is_file() else None,
+            "stationen": stationen, "warnung": warnung, "hinweise": daten.get("hinweise") or [],
+            "foto": bool(daten.get("foto")), "erstellt_am": daten["erstellt_am"],
+            "ersetzt": _cv_basis_dto(vorhanden) if vorhanden.is_file() else None}
+
+
+@app.post("/api/profil/cv-aus-profil/uebernehmen")
+def cv_aus_profil_uebernehmen():
+    """Die Vorschau wird Basis-CV: Word über `_cv_basis_schreiben` (alte Fassung in den Papierkorb), das PDF
+    daneben. Ein altes PDF wandert immer mit in den Papierkorb, auch wenn die Vorschau keins hat: Es gehört zur
+    alten Word-Fassung und wäre danach die Datei, die versehentlich verschickt wird."""
+    from pipeline import cv_aus_profil
+    daten = cv_aus_profil.stand()
+    if not cv_aus_profil.fertig(daten):
+        raise HTTPException(404, tx("Es liegt keine Vorschau vor."))
+    sprache = daten["sprache"]
+    docx, pdf = cv_aus_profil.vorschau_bytes(sprache)
+    ordner = _PROJECT_ROOT / _CV_BASIS_DIR_REL
+    ordner.mkdir(parents=True, exist_ok=True)
+    ziel = ordner / f"base_{sprache}.docx"
+    papierkorb_pfad = _cv_basis_schreiben(ziel, docx)
+    pdf_ziel = ordner / f"base_{sprache}.pdf"
+    pdf_papierkorb = _in_papierkorb(f"{_CV_BASIS_DIR_REL}/{pdf_ziel.name}") if pdf_ziel.exists() else None
+    if pdf is not None:
+        cv_aus_profil.atomar_schreiben(pdf_ziel, pdf)
+    cv_aus_profil.verwerfen()
+    dto = _cv_basis_dto(ziel)
+    dto["papierkorb"] = papierkorb_pfad
+    dto["pdf_papierkorb"] = pdf_papierkorb
+    return dto
+
+
+@app.delete("/api/profil/cv-aus-profil")
+def cv_aus_profil_verwerfen():
+    from pipeline import cv_aus_profil
+    cv_aus_profil.verwerfen()
+    return {"ok": True}
+
+
+# ── Profil — Foto für den Basis-CV (P2-98) ──────────────────────────────────────
+def _foto_dto() -> dict:
+    from datetime import datetime
+    from pipeline import profil_foto
+    pfad = profil_foto.pfad()
+    if pfad is None:
+        return {"vorhanden": False}
+    st = pfad.stat()
+    return {"vorhanden": True, "path": f"{profil_foto.ORDNER_REL}/{pfad.name}", "size_bytes": st.st_size,
+            "updated_at": zeit.iso_utc(datetime.utcfromtimestamp(st.st_mtime))}
+
+
+@app.get("/api/profil/foto")
+def profil_foto_lesen():
+    return _foto_dto()
+
+
+@app.post("/api/profil/foto")
+async def profil_foto_hochladen(file: UploadFile = File(...)):
+    """Typ über die ersten Bytes (nie über den Namen), höchstens 2 MB. Zuschnitt macht die Oberfläche."""
+    from pipeline import profil_foto
+    stuecke, groesse = [], 0
+    while True:
+        block = await file.read(256 * 1024)
+        if not block:
+            break
+        groesse += len(block)
+        if groesse > profil_foto.MAX_BYTES:
+            raise HTTPException(413, tx("Datei größer als {mb} MB", mb=profil_foto.MAX_BYTES // 1024 // 1024))
+        stuecke.append(block)
+    try:
+        profil_foto.schreiben(b"".join(stuecke), _in_papierkorb)
+    except profil_foto.FotoFehler as e:
+        raise HTTPException(422, str(e))
+    return _foto_dto()
+
+
+@app.delete("/api/profil/foto")
+def profil_foto_entfernen():
+    from pipeline import profil_foto
+    profil_foto.entfernen(_in_papierkorb)
     return {"ok": True}
 
 
