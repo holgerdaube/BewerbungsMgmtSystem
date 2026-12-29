@@ -460,7 +460,7 @@ def test_wache_uebersicht_nutzt_nur_die_mittel_des_mini_renderers():
     ist = m.bestand_ist(md, txt)
     assert len(ist["python_direkt"]) + len(ist["python_mit"]) == 39
     assert len(ist["npm_direkt"]) + len(ist["npm_mit"]) == 16
-    assert len(ist["bau_direkt"]) == 8 and ist["bau_gesamt"] == 181
+    assert len(ist["bau_direkt"]) == 8 and ist["bau_gesamt"] == 180
     assert len(ist["texte"]) == 55 and ist["bloecke"] >= 1
 
 

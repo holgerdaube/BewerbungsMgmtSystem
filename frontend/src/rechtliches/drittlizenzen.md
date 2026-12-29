@@ -11,7 +11,7 @@ Diese Software verwendet Open-Source-Bestandteile. Für jeden gilt seine eigene 
 - **httpx** 0.28.1 — BSD-3-Clause — Abrufe bei Apify, OpenAI
 - **Markdown** 3.10.3 — BSD-3-Clause — Dokumentation nach HTML
 - **openpyxl** 3.1.5 — MIT — Excel-Import (Netzwerk, Listen)
-- **pypdf** 6.21.4 — BSD-3-Clause — Text aus dem PDF des LinkedIn-Profils lesen
+- **pypdf** 7.4.2 — BSD-3-Clause — Text aus dem PDF des LinkedIn-Profils lesen
 - **python-docx** 1.2.0 — MIT — Word-Dateien (Lebenslauf, Anschreiben)
 - **python-multipart** 0.0.32 — Apache-2.0 — Datei-Uploads
 - **PyYAML** 6.0.3 — MIT — Konfiguration (Suchprofile, Budgets)
@@ -78,9 +78,9 @@ Diese Software verwendet Open-Source-Bestandteile. Für jeden gilt seine eigene 
 - **postcss** 8.5.23 — MIT
 - **tailwindcss** 3.4.19 — MIT
 - **typescript** 5.9.3 — Apache-2.0
-- **vite** 6.4.5 — MIT
+- **vite** 6.4.6 — MIT
 
-Dazu kommen 173 weitere Werkzeuge, die diese mitbringen. Sie laufen nur beim Bauen und sind nicht Teil der fertigen Oberfläche. Lizenzen aller 181: 165 × MIT, 10 × ISC, 4 × Apache-2.0, 1 × BSD-3-Clause, 1 × CC-BY-4.0.
+Dazu kommen 172 weitere Werkzeuge, die diese mitbringen. Sie laufen nur beim Bauen und sind nicht Teil der fertigen Oberfläche. Lizenzen aller 180: 164 × MIT, 10 × ISC, 4 × Apache-2.0, 1 × BSD-3-Clause, 1 × CC-BY-4.0.
 
 ### Separat vom Nutzer installierte Programme
 

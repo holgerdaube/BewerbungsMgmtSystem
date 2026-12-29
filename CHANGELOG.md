@@ -4,6 +4,10 @@ Hier steht zu jeder Version, was sich für Sie ändert. Welche Version installie
 
 ## Unveröffentlicht
 
+## 2.5.2 (29.12.2026)
+
+- Drei mitgelieferte Bibliotheken sind auf dem neuesten Sicherheitsstand: pypdf (liest das PDF Ihres LinkedIn-Profils) sowie Vite und postcss-selector-parser (bauen die Oberfläche). Für Sie ändert sich nichts an der Bedienung.
+
 ## 2.5.1 (29.12.2026)
 
 - Der Postfach-Check heißt im Task-Center und in den Hinweistexten jetzt „E-Mail-Check“ statt „Gmail-Check“, denn er arbeitet mit jedem IMAP-Postfach. Auch die Hinweise in der Inbox und im Stellen-Detail sprechen jetzt vom Postfach statt von Gmail.

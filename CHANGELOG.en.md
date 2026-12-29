@@ -4,6 +4,10 @@ Here you will find, for each version, what changes for you. You can see which ve
 
 ## Unreleased
 
+## 2.5.2 (29.12.2026)
+
+- Three bundled libraries now include the latest security fixes: pypdf (reads the PDF of your LinkedIn profile) as well as Vite and postcss-selector-parser (build the interface). Nothing changes in how you use the program.
+
 ## 2.5.1 (29.12.2026)
 
 - The mailbox check is now called “Email check” instead of “Gmail check” in the Task Centre and in the hints, because it works with any IMAP mailbox. The hints in the inbox and in the job details now also refer to the mailbox instead of Gmail.

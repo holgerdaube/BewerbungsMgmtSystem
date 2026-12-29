@@ -2144,7 +2144,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ======================================================================
-Gilt für: pypdf 6.21.4 (Python)
+Gilt für: pypdf 7.4.2 (Python)
 Datei: LICENSE
 ======================================================================
 Copyright (c) 2006-2008, Mathieu Fenniak

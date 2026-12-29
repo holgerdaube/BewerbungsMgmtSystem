@@ -11,7 +11,7 @@ This software uses open-source components. Each has its own licence. The install
 - **httpx** 0.28.1 — BSD-3-Clause — Requests to Apify, OpenAI
 - **Markdown** 3.10.3 — BSD-3-Clause — Documentation to HTML
 - **openpyxl** 3.1.5 — MIT — Excel import (network, lists)
-- **pypdf** 6.21.4 — BSD-3-Clause — Reading text from the LinkedIn profile PDF
+- **pypdf** 7.4.2 — BSD-3-Clause — Reading text from the LinkedIn profile PDF
 - **python-docx** 1.2.0 — MIT — Word files (CV, cover letter)
 - **python-multipart** 0.0.32 — Apache-2.0 — File uploads
 - **PyYAML** 6.0.3 — MIT — Configuration (search profiles, budgets)
@@ -78,9 +78,9 @@ This software uses open-source components. Each has its own licence. The install
 - **postcss** 8.5.23 — MIT
 - **tailwindcss** 3.4.19 — MIT
 - **typescript** 5.9.3 — Apache-2.0
-- **vite** 6.4.5 — MIT
+- **vite** 6.4.6 — MIT
 
-In addition there are 173 more tools that these bring in. They only run during the build and are not part of the finished interface. Licences of all 181: 165 × MIT, 10 × ISC, 4 × Apache-2.0, 1 × BSD-3-Clause, 1 × CC-BY-4.0.
+In addition there are 172 more tools that these bring in. They only run during the build and are not part of the finished interface. Licences of all 180: 164 × MIT, 10 × ISC, 4 × Apache-2.0, 1 × BSD-3-Clause, 1 × CC-BY-4.0.
 
 ### Programs installed separately by the user
 
