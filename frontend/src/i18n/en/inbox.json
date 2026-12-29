@@ -18,7 +18,7 @@
     "empfangen": "Received",
     "antwortzeit": "Response time"
   },
-  "keine_mails": "No emails. The Gmail check (email-check) fills this view.",
+  "keine_mails": "No emails. The email check fills this view.",
   "badge_reply": "Reply",
   "badge_entwurf": "Draft",
   "entwurf_seit": "Draft since {{datum}}",
@@ -29,7 +29,7 @@
   },
   "archiv": {
     "titel": "🗄 Archive ({{anzahl}})",
-    "hinweis": "Hidden emails without a job. They stay unchanged in Gmail.",
+    "hinweis": "Hidden emails without a job. They stay unchanged in your mailbox.",
     "kein_betreff": "(no subject)",
     "archiviert": "archived {{datum}}",
     "zurueckholen": "↩ Restore",
@@ -41,10 +41,10 @@
     "zuordnung_loesen": "🔓 Unassign",
     "wird_archiviert": "Archiving…",
     "archivieren": "🗄 Archive",
-    "nur_app": "App only. Gmail stays unchanged.",
+    "nur_app": "App only. Your mailbox stays unchanged.",
     "status_setzen": "Set status to “{{status}}”",
     "nicht_jetzt": "not now",
-    "entwurf_warnung": "⚠ A draft has been in Gmail since {{datum}} — check before creating another (duplicate draft).",
+    "entwurf_warnung": "⚠ A draft has been in your mailbox since {{datum}} — check before creating another (duplicate draft).",
     "antwort_entwerfen": "↩ Draft reply"
   },
   "zuordnen": {

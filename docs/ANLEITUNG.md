@@ -204,7 +204,7 @@ Nicht verfügbar) erscheinen hier nicht (Zähler „X archiviert" oben).
   Verifikation galt der alten Adresse); der nächste Prüf-Lauf setzt es für die neue URL wieder.
 - **Status ändern** (Buttons) · **Nächste Schritte & Follow-up** · **Notizen & Verlauf** (zwischen Eckdaten
   und E-Mail-Verlauf — Status-/Follow-up-/Notizen-Änderungen protokollieren sich hier automatisch, du kannst
-  zusätzlich frei Notizen eintragen) · **Kontakte** · **E-Mail-Verlauf** (aus dem Gmail-Check).
+  zusätzlich frei Notizen eintragen) · **Kontakte** · **E-Mail-Verlauf** (aus dem E-Mail-Check).
 - **Stelle fragen (KI):** eigenes Chat-Fenster zwischen „Notizen & Verlauf" und „E-Mail-Verlauf" —
   deine Frage beantwortet die KI ausschließlich aus den vorliegenden Daten dieser Stelle
   (Company-Fit, Snapshot, Verlauf, Transkripte, Briefing), kein Web. Frage und Antwort bleiben als
@@ -297,7 +297,7 @@ Alle bewerbungsrelevanten E-Mails: **Kategorie** (Eingangsbestätigung/Einladung
 Richtung (↙ ein / ↗ aus), zugeordnete Firma/Stelle, **Antwortzeit** und **„zu beantworten"-Flag**.
 Kopf zeigt Ø-Antwortzeit. Gmail wird nur **gelesen** — nichts wird gesendet oder gelabelt.
 
-**E-Mails ohne Stelle zuordnen:** Findet der Gmail-Check keine Firma/Stelle (z. B. eine
+**E-Mails ohne Stelle zuordnen:** Findet der E-Mail-Check keine Firma/Stelle (z. B. eine
 Absage ohne erkennbaren Bezug), landet die Mail trotzdem in der Inbox — mit Badge **„⚠ Ohne
 Stelle"** und eigener KPI-Kachel oben (klickbar = filtert darauf). Zeile aufklappen → **„📎 Stelle
 zuordnen"** öffnet eine Suche gegen den Bestand; Treffer anklicken ordnet zu (inkl. rückwirkender
@@ -709,7 +709,7 @@ Open-Source-Bestandteile, die das BMS mitinstalliert.
 | **Neu** | Frischer Treffer, noch nicht gesichtet | Review, Pipeline |
 | **Prüfen** | Angenommen, in aktiver Bearbeitung | Pipeline, Stellen |
 | **Beworben** | Bewerbung raus | Pipeline, Funnel |
-| **Interview** | Gespräch terminiert (oft via Gmail-Check) | Pipeline |
+| **Interview** | Gespräch terminiert (oft via E-Mail-Check) | Pipeline |
 | **Angebot** | Vertrags-/Gehaltsangebot | Pipeline |
 | **Absage** | Absage erhalten | Pipeline |
 | **Beirat abgelehnt** | Der Beirat hat rot votiert („Stelle prüfen (Beirat)" in der Workflow-Karte) | archiviert |

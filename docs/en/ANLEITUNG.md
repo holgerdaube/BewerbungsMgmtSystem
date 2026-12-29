@@ -202,7 +202,7 @@ Not available) do not appear here (counter “X archived” at the top).
   verification applied to the old address); the next check run sets it again for the new URL.
 - **Change status** (buttons) · **Next steps & follow-up** · **Notes & history** (between Key facts
   and Email history — changes to status/follow-up/notes are logged here automatically, and you can
-  also enter notes freely) · **Contacts** · **Email history** (from the Gmail check).
+  also enter notes freely) · **Contacts** · **Email history** (from the email check).
 - **Ask about this job (AI):** a chat window of its own between “Notes & history” and “Email history” —
   the AI answers your question exclusively from the data available for this job
   (company fit, snapshot, history, transcripts, briefing), no web. Question and answer stay as
@@ -294,7 +294,7 @@ All application-related emails: **category** (acknowledgement/invitation/rejecti
 direction (↙ in / ↗ out), assigned company/job, **response time** and **“needs reply”** flag.
 The header shows Ø response time. Gmail is only **read** — nothing is sent or labelled.
 
-**Assigning emails without a job:** If the Gmail check finds no company/job (e.g. a
+**Assigning emails without a job:** If the email check finds no company/job (e.g. a
 rejection with no recognisable reference), the email still lands in the Inbox — with the badge **“⚠ No
 job”** and a KPI tile of its own at the top (clickable = filters by it). Expand the row → **“📎 Assign
 to job”** opens a search against the existing records; clicking a result assigns it (including a retroactive
@@ -703,7 +703,7 @@ open-source components that BMS installs along with it.
 | **New** | Fresh result, not yet reviewed | Review, Pipeline |
 | **To review** | Accepted, being actively worked on | Pipeline, Jobs |
 | **Applied** | Application sent | Pipeline, Funnel |
-| **Interview** | Conversation scheduled (often via Gmail check) | Pipeline |
+| **Interview** | Conversation scheduled (often via email check) | Pipeline |
 | **Offer** | Contract/salary offer | Pipeline |
 | **Rejected** | Rejection received | Pipeline |
 | **Rejected by board** | The Advisory Board voted red (“Check job (Advisory Board)” in the workflow card) | archived |

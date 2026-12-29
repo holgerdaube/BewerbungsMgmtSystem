@@ -329,7 +329,7 @@ PROMPTS = {
     },
     # ── seit 8.3 headless: eigener Gmail-Zugang statt claude.ai-Connector ─────────────
     "email-check": {
-        "label": "Gmail-Check", "template": "prüf mein Postfach",
+        "label": "E-Mail-Check", "template": "prüf mein Postfach",
         "needs_job": False, "headless": True, "timeout_s": 1500,
         "retryable": True,      # gmail_ingest dedupliziert über gmail_message_id
         # Phase 66A (S1-Beleg): ausschließlich pipeline.gmail_client + lokale DB (email-check/
@@ -506,7 +506,7 @@ RECIPES = {
     # Parallelität bräuchte einen Join-Knoten — für zwei minutenlange Läufe nicht lohnend.
     # Apify ist bewusst NICHT Teil der Kette (Free Plan, s. pipeline/apify_client.py).
     "tageslauf": {
-        "label": "Tageslauf (Jobsuche + Sweeps + Postfach + Gmail + Ansichten)",
+        "label": "Tageslauf (Jobsuche + Sweeps + Mail-Jobsuche + E-Mail-Check + Ansichten)",
         # Alle Ingest-schreibenden Schritte SERIELL (jobsuche, mail-jobsuche, die beiden Sweeps):
         # ein paralleles Dedup-Fenster würde Dubletten durchlassen. Sweeps NACH jobsuche/mail-jobsuche
         # (Phase 26 Design 3) — Apify bleibt bewusst außerhalb (Free Plan, s. apify_client.py).

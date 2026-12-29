@@ -81,7 +81,7 @@
   },
   "mail": {
     "titel": "E-Mail-Verlauf ({{anzahl}})",
-    "leer": "Noch keine zugeordneten E-Mails. Wird über den Gmail-Check (Phase 3) gefüllt.",
+    "leer": "Noch keine zugeordneten E-Mails. Wird über den E-Mail-Check gefüllt.",
     "entwurf": "Entwurf"
   },
   "dateien": {
@@ -101,7 +101,7 @@
     "bauchgefuehl_hint": "· subjektiv, ergänzt den Zielstellen-Fit",
     "gut_loeschen": "{{n}}/5 — erneut klicken zum Löschen",
     "nach_grund_fragen": "❓ Nach Grund fragen (Mail-Entwurf)",
-    "nach_grund_hint": "Höfliche Feedback-Nachfrage als Gmail-Entwurf — füllt den Absagegrund mit echten Signalen."
+    "nach_grund_hint": "Höfliche Feedback-Nachfrage als E-Mail-Entwurf — füllt den Absagegrund mit echten Signalen."
   },
   "followup": {
     "titel": "Nächste Schritte & Follow-up",

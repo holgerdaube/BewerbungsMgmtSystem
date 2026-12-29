@@ -4,6 +4,11 @@ Here you will find, for each version, what changes for you. You can see which ve
 
 ## Unreleased
 
+## 2.5.1 (29.12.2026)
+
+- The mailbox check is now called “Email check” instead of “Gmail check” in the Task Centre and in the hints, because it works with any IMAP mailbox. The hints in the inbox and in the job details now also refer to the mailbox instead of Gmail.
+- The email check reads the mailbox you have set up and reports “no new email” if there is nothing in it. With a newly set up mailbox, it could previously present this as a failure.
+
 ## 2.5.0 (29.12.2026)
 
 - You can now get a base CV without a Word file of your own. Under “Profile”, card “Base CVs”, choose one of the six application languages and click “Create base CV”. The AI writes the summary and the bullet points for each position from your profile and translates where needed. Companies, dates, job titles, education and certifications come unchanged from your career history. In a language other than German, job titles, certifications and German degrees also get the translation in brackets; the original stays. You first see the CV as a Word and PDF file and then adopt it as your base CV or discard it. An existing base CV is only replaced after you confirm, and it goes to the bin. The layout follows what application portals such as Workday read reliably: one column, company and dates directly above the job title, dates as month/year.

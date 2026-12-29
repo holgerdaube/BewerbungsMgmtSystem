@@ -153,7 +153,7 @@ def test_tageslauf_label_und_aufloesung_bleiben_bis_auf_den_schritt_gleich():
 
     schritte, label = ar.rezept_aufloesen("tageslauf", {}, {})
 
-    assert label == "Tageslauf (Jobsuche + Sweeps + Postfach + Gmail + Ansichten)"
+    assert label == "Tageslauf (Jobsuche + Sweeps + Mail-Jobsuche + E-Mail-Check + Ansichten)"
     assert schritte == ar.RECIPES["tageslauf"]["steps"]
 
 

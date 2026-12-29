@@ -1,16 +1,24 @@
 ---
 name: email-check
-description: Täglicher Gmail-Check für das Bewerbungs-Management-System des Nutzers — findet bewerbungsrelevante Mails der letzten 24–36h, klassifiziert sie, ordnet sie Bewerbungen zu, berechnet Antwortzeiten und pflegt Kontakte in die zentrale DB. Nutze diesen Skill bei "prüf mein Postfach", "Gmail-Check", "gibt's Antworten auf Bewerbungen", "E-Mail-Tracking", "Postfach checken".
+description: Täglicher E-Mail-Check für das Bewerbungs-Management-System des Nutzers — findet bewerbungsrelevante Mails der letzten 24–36h, klassifiziert sie, ordnet sie Bewerbungen zu, berechnet Antwortzeiten und pflegt Kontakte in die zentrale DB. Nutze diesen Skill bei "prüf mein Postfach", "Gmail-Check", "gibt's Antworten auf Bewerbungen", "E-Mail-Tracking", "Postfach checken".
 ---
 
-# Gmail-Tracking
+# E-Mail-Tracking
 
 Ziel: neue bewerbungsrelevante E-Mails erfassen → klassifizieren → Bewerbung/Firma zuordnen →
 Antwortzeit berechnen → Kontakt + Status pflegen. Ergebnis erscheint in der **Inbox**-Ansicht,
 im **E-Mail-Verlauf** der jeweiligen Stelle und in den **Dashboard-KPIs**.
 
-Gmail läuft über `pipeline.gmail_client` — **nicht** über einen MCP-Connector. Der Skill
-funktioniert damit identisch aus der Web-App (headless) wie aus der Claude-Session.
+Der Postfach-Zugang läuft über `pipeline.gmail_client` — **nicht** über einen MCP-Connector. Der
+Skill funktioniert damit identisch aus der Web-App (headless) wie aus der Claude-Session.
+
+**Geprüft wird das Postfach, das unter „Einstellungen“ → „E-Mail-Konto“ eingestellt ist**, Gmail oder
+IMAP; das Werkzeug wählt den Weg selbst. Welches Konto dort steht, entscheidet der Nutzer: nicht
+untersuchen, nicht mit früheren Mails vergleichen, nicht in Frage stellen. Laufen die Suchen durch und
+finden nichts, ist das ein normales Ergebnis („keine neue bewerbungsrelevante Mail“), kein
+Fehlschlag. Fehlgeschlagen ist der Check nur, wenn das Werkzeug selbst einen Fehler meldet.
+Hinweise wie „hat keine IMAP-Entsprechung und wird ignoriert“ sind keine Fehler und gehören nicht in
+den Bericht.
 
 ## Datenschutz / Grenzen
 - **Nur bewerbungsbezogene Mails** lesen — kein Durchforsten privater Korrespondenz.
@@ -20,7 +28,7 @@ funktioniert damit identisch aus der Web-App (headless) wie aus der Claude-Sessi
 
 ## Ablauf
 
-### 1. Gmail durchsuchen (letzte 24–36h)
+### 1. Postfach durchsuchen (letzte 24–36h)
 Die Query ist gegen das echte Postfach kalibriert (10.07.2026, 35 bekannte Mails als Wahrheit):
 sie findet **alle** relevanten und liefert im Tagesfenster 4 statt 13 Treffer.
 ```sh

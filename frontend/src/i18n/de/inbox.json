@@ -18,7 +18,7 @@
     "empfangen": "Empfangen",
     "antwortzeit": "Antwortzeit"
   },
-  "keine_mails": "Keine Mails. Der Gmail-Check (email-check) füllt diese Ansicht.",
+  "keine_mails": "Keine Mails. Der E-Mail-Check füllt diese Ansicht.",
   "badge_reply": "Reply",
   "badge_entwurf": "Entwurf",
   "entwurf_seit": "Entwurf seit {{datum}}",
@@ -29,7 +29,7 @@
   },
   "archiv": {
     "titel": "🗄 Archiv ({{anzahl}})",
-    "hinweis": "Ausgeblendete Mails ohne Stelle. In Gmail bleiben sie unverändert.",
+    "hinweis": "Ausgeblendete Mails ohne Stelle. Im Postfach bleiben sie unverändert.",
     "kein_betreff": "(kein Betreff)",
     "archiviert": "archiviert {{datum}}",
     "zurueckholen": "↩ Zurückholen",
@@ -41,10 +41,10 @@
     "zuordnung_loesen": "🔓 Zuordnung lösen",
     "wird_archiviert": "Wird archiviert…",
     "archivieren": "🗄 Archivieren",
-    "nur_app": "Nur in der App. Gmail bleibt unverändert.",
+    "nur_app": "Nur in der App. Das Postfach bleibt unverändert.",
     "status_setzen": "Status auf „{{status}}“ setzen",
     "nicht_jetzt": "nicht jetzt",
-    "entwurf_warnung": "⚠ Entwurf liegt in Gmail seit {{datum}} — vor erneutem Anlegen prüfen (Doppel-Entwurf).",
+    "entwurf_warnung": "⚠ Entwurf liegt im Postfach seit {{datum}} — vor erneutem Anlegen prüfen (Doppel-Entwurf).",
     "antwort_entwerfen": "↩ Antwort entwerfen"
   },
   "zuordnen": {

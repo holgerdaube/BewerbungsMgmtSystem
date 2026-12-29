@@ -81,7 +81,7 @@
   },
   "mail": {
     "titel": "Email history ({{anzahl}})",
-    "leer": "No emails assigned yet. They are filled in by the Gmail check.",
+    "leer": "No emails assigned yet. They are filled in by the email check.",
     "entwurf": "Draft"
   },
   "dateien": {
@@ -101,7 +101,7 @@
     "bauchgefuehl_hint": "· subjective, complements the target-role fit",
     "gut_loeschen": "{{n}}/5 – click again to clear",
     "nach_grund_fragen": "❓ Ask for the reason (draft email)",
-    "nach_grund_hint": "Polite request for feedback as a Gmail draft – fills in the rejection reason with real signals."
+    "nach_grund_hint": "Polite request for feedback as an email draft – fills in the rejection reason with real signals."
   },
   "followup": {
     "titel": "Next steps & follow-up",

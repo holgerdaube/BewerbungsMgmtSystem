@@ -4,6 +4,11 @@ Hier steht zu jeder Version, was sich für Sie ändert. Welche Version installie
 
 ## Unveröffentlicht
 
+## 2.5.1 (29.12.2026)
+
+- Der Postfach-Check heißt im Task-Center und in den Hinweistexten jetzt „E-Mail-Check“ statt „Gmail-Check“, denn er arbeitet mit jedem IMAP-Postfach. Auch die Hinweise in der Inbox und im Stellen-Detail sprechen jetzt vom Postfach statt von Gmail.
+- Der E-Mail-Check prüft das eingestellte Postfach und meldet „keine neue Mail“, wenn dort nichts liegt. Bei einem neu eingestellten Postfach konnte er das bisher als Fehlschlag darstellen.
+
 ## 2.5.0 (29.12.2026)
 
 - Ein Basis-CV entsteht jetzt auch ohne eigene Word-Datei. Unter „Profil“, Karte „Basis-CVs“, wählen Sie eine der sechs Bewerbungssprachen und klicken auf „Basis-CV erstellen“. Die KI schreibt aus Ihrem Profil das Kurzprofil und die Aufzählungen zu jeder Station und übersetzt bei Bedarf. Firmen, Zeiträume, Jobtitel, Ausbildung und Zertifikate übernimmt das BMS unverändert aus Ihrem Werdegang. In einer anderen Sprache als Deutsch steht hinter Jobtiteln, Zertifikaten und deutschen Abschlüssen zusätzlich die Übersetzung in Klammern, das Original bleibt. Sie sehen den Lebenslauf zuerst als Word- und PDF-Datei und übernehmen ihn dann als Basis-CV oder verwerfen ihn. Ein vorhandener Basis-CV wird nur nach Rückfrage ersetzt und landet im Papierkorb. Der Aufbau folgt dem, was Bewerbungsportale wie Workday zuverlässig lesen: eine Spalte, Firma und Zeitraum direkt über dem Jobtitel, Datum als Monat/Jahr.

@@ -2980,7 +2980,7 @@ def email_body(email_id: int, session: Session = Depends(get_session)):
     if not e:
         raise HTTPException(404, tx("E-Mail nicht gefunden"))
     if not e.gmail_message_id:
-        return {"body": None, "hinweis": tx("keine Gmail-Zuordnung")}
+        return {"body": None, "hinweis": tx("keine Zuordnung zu einer Mail im Postfach")}
     import contextlib
     import io
     from pipeline import gmail_client
@@ -2989,10 +2989,10 @@ def email_body(email_id: int, session: Session = Depends(get_session)):
         with contextlib.redirect_stderr(stderr_puffer):
             rec = gmail_client.cmd_get(e.gmail_message_id)
     except SystemExit:
-        hinweis = stderr_puffer.getvalue().strip() or tx("Gmail-Fehler (unbekannt)")
+        hinweis = stderr_puffer.getvalue().strip() or tx("Postfach-Fehler (unbekannt)")
         return {"body": None, "hinweis": hinweis}
     except Exception as ex:                  # noqa: BLE001 — nie 500, immer lesbarer Hinweis
-        return {"body": None, "hinweis": tx("Gmail-Fehler: {ex}", ex=ex)}
+        return {"body": None, "hinweis": tx("Postfach-Fehler: {ex}", ex=ex)}
     return {"body": rec.get("body"), "from": rec.get("from_addr"), "subject": rec.get("subject")}
 
 

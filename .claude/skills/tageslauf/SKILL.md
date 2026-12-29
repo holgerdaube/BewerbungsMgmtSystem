@@ -1,6 +1,6 @@
 ---
 name: tageslauf
-description: Der tägliche Morgenlauf für das Bewerbungs-Management-System des Nutzers — bündelt Jobsuche, Gmail-Check und Ansichten-Refresh zu einem Durchlauf und präsentiert eine kompakte Morgen-Zusammenfassung. Nutze diesen Skill bei "Tageslauf", "Daily run", "mach den Morgenlauf", "neuer Tag neues Glück", "check alles", "was ist heute wichtig", "täglicher Bewerbungs-Check".
+description: Der tägliche Morgenlauf für das Bewerbungs-Management-System des Nutzers — bündelt Jobsuche, E-Mail-Check und Ansichten-Refresh zu einem Durchlauf und präsentiert eine kompakte Morgen-Zusammenfassung. Nutze diesen Skill bei "Tageslauf", "Daily run", "mach den Morgenlauf", "neuer Tag neues Glück", "check alles", "was ist heute wichtig", "täglicher Bewerbungs-Check".
 ---
 
 # Tageslauf (Claude-in-the-Loop)
@@ -56,7 +56,7 @@ else:
 - Ausgabe `SKIP <Datum>` (jünger als 7 Tage) → überspringen, fürs Fazit merken: „übersprungen
   (zuletzt <Datum>)".
 
-### 2. Gmail-Check
+### 2. E-Mail-Check
 Führe den Skill **`email-check`** aus: bewerbungsrelevante Mails der letzten 24–36h erfassen →
 klassifizieren → zuordnen → Antwortzeiten/Kontakte/Status. (Merke dir Absagen/Einladungen,
 offene „zu beantworten"-Mails und die Zahl „ohne Stelle → Inbox" aus dessen Bericht — Phase 36.)
